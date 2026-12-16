@@ -53,14 +53,15 @@ with its own Python, ready-to-use nodes and **EZi Desktop**.
 - **One click** - Git, Python, PyTorch, ComfyUI and nodes are set up for you
 - **No manual setup** - Python, ComfyUI and models live in one folder
 - **One-click add-ons** - Nunchaku, SageAttention, FlashAttention, InsightFace and more
-- **EZi Desktop** - ComfyUI in its own window with a smart console and a menu for:
-  - PyTorch/CUDA versions (Torch-Pack)
+- **EZi Desktop** - ComfyUI in its own window with a smart console and an Easy menu for:
+  - Add-ons and PyTorch/CUDA versions (Torch-Pack), with install status
   - ComfyUI and frontend versions
+  - Launch options - VRAM mode, Dynamic VRAM, preview method, network access and port
   - Models folders, Input/Output/User folders
-  - Startup arguments and Dynamic VRAM
   - ComfyUI-Manager settings and pinned packages
   - UV/PIP cache and GGUF conversion
 - **EZi Launcher** - start, update, open folders and save/restore snapshots
+- **EZi Node Connect** - a mini puzzle game while you install or wait for a render
 
 <details>
 <summary><b>What EZi Desktop can do</b></summary>
@@ -75,11 +76,12 @@ with its own Python, ready-to-use nodes and **EZi Desktop**.
 - **Capture** - screenshot or screen recording
 - **Models Folders** - link several existing models folders
 - **Custom Input, Output & User folders**
-- **Startup arguments** editor with a list of all options
+- **Launch options** - switches for VRAM mode, Dynamic VRAM, preview and network, plus a startup arguments editor with a list of all options
 - **ComfyUI-Manager** - New/Legacy UI, security level, pip and Git URL installs
 - **Pinned Packages Manager** - freeze versions such as `numpy==1.26.4`
 - **Package Cache** - keep or clean UV/PIP cache
-- **System Info** - GPU, RAM, Python, Torch, ComfyUI, Long Paths
+- **Install** - shows which add-ons are installed and which Torch version each one needs
+- **Overview** - GPU, RAM, Python, Torch, ComfyUI, Long Paths
 - Themes, text size, tooltips and console background
 - Links to Pixaroma workflows and the ComfyUI course
 
@@ -145,11 +147,13 @@ Open **ComfyUI-EZi Launcher** and choose a mode:
 Start with **KitchenAttention**, **SageAttention** or **FlashAttention**  
 (Sage and Flash after installing the add-on).
 
+The attention mode is chosen only here - EZi removes conflicting attention flags from the startup arguments.
+
 ---
 
 ## 🧩 Add-ons
 
-In the **Add-ons** folder. Most are also in **EZi Desktop > Menu**.
+In the **Add-ons** folder. Most are also in **EZi Desktop > Easy menu > Install / Maintenance**.
 
 | Add-on | What it does |
 |---|---|
@@ -163,7 +167,7 @@ In the **Add-ons** folder. Most are also in **EZi Desktop > Menu**.
 | **Torch-Pack** | Switches PyTorch and CUDA versions |
 | **Easy-model2GGUF** | Converts models to GGUF (Q2_K to Q8_0) |
 | **Long-Paths-Enabler** | Enables Long Paths in Windows |
-| **Toggle-DynamicVRAM** | Toggles `--disable-dynamic-vram` |
+| **Toggle-DynamicVRAM** | Toggles `--disable-dynamic-vram`<br>(also a switch in **Easy menu > Launch**) |
 
 <details>
 <summary><b>Torch-Pack versions and add-on support</b></summary>
@@ -302,6 +306,10 @@ Click any image to view it full-size.
     <td align="center"><a href="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3"><img src="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3" width="100%" alt="Your System"></a></td>
   </tr>
 </table>
+
+## 📄 License
+
+[MIT](LICENSE), except `EZi_Console_Filter.py`, which runs inside ComfyUI and is licensed under GPL-3.0-or-later.
 
 <div align="center">
 
