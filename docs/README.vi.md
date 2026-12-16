@@ -21,7 +21,7 @@
   <img src="EZi-Logo.svg" width="120" alt="EZi Logo">
   <h1>ComfyUI-Easy-Install</h1>
   <p align="center">
-    <strong>Cài đặt ComfyUI bản di động chỉ với một lần nhấp, rồi quản lý và tùy chỉnh trong EZi Desktop.</strong><br />
+    <strong>Cài đặt ComfyUI bản portable chỉ với một lần nhấp, rồi quản lý và tùy chỉnh trong EZi Desktop.</strong><br />
     Windows • NVIDIA GPUs • Pixaroma Community Edition
   </p>
 
@@ -51,19 +51,20 @@
 
 ## ✨ Tính năng
 
-**ComfyUI-Easy-Install** cài ComfyUI bản di động với môi trường Python riêng, các nút sẵn dùng và **EZi Desktop**.
+**ComfyUI-Easy-Install** cài ComfyUI bản portable với môi trường Python riêng, các nút sẵn dùng và **EZi Desktop**.
 
 - **Một lần nhấp** - Tự động cấu hình Git, Python, PyTorch, ComfyUI và các nút
 - **Không cần thiết lập thủ công** - Python, ComfyUI và mô hình nằm trong một thư mục
 - **Cài tiện ích bằng một lần nhấp** - Nunchaku, SageAttention, FlashAttention, InsightFace và nhiều tiện ích khác
-- **EZi Desktop** - Cửa sổ riêng với bảng điều khiển thông minh và menu
-  - Phiên bản PyTorch/CUDA (Torch-Pack)
+- **EZi Desktop** - Cửa sổ riêng với console thông minh và Easy menu
+  - Tiện ích và phiên bản PyTorch/CUDA (Torch-Pack), kèm trạng thái cài đặt
   - Phiên bản ComfyUI và giao diện
   - Thư mục mô hình và thư mục Input/Output/User
-  - Tham số khởi động và VRAM động
+  - Tùy chọn khởi chạy: chế độ VRAM, VRAM động, cách xem trước, truy cập qua mạng và cổng
   - Cấu hình ComfyUI-Manager và cố định phiên bản gói
   - Bộ nhớ đệm UV/PIP và chuyển đổi GGUF
 - **EZi Launcher** - Khởi chạy, cập nhật, mở thư mục, lưu và khôi phục bản chụp trạng thái
+- **EZi Node Connect** - Trò chơi giải đố nhỏ trong lúc cài đặt hoặc chờ render
 
 <details>
 <summary><b>EZi Desktop có thể làm gì?</b></summary>
@@ -71,19 +72,20 @@
 - Chạy ComfyUI trong cửa sổ riêng, trong trình duyệt hoặc cả hai
 - Thông báo khi có phiên bản ComfyUI và EZi mới
 - Lưu mô hình tải từ ComfyUI vào đúng thư mục
-- **Bảng điều khiển**
+- **Console**
   - Tìm kiếm (Ctrl+F) và lưu nhật ký dạng .txt (Ctrl+S)
-  - Tách bảng điều khiển thành cửa sổ riêng
+  - Tách console thành cửa sổ riêng
   - Sao chép hoặc lưu văn bản đã chọn, tìm trên Google hoặc hỏi Claude hay ChatGPT
 - **Ghi hình** - Chụp hoặc quay màn hình
 - **Thư mục mô hình** - Liên kết nhiều thư mục mô hình có sẵn
 - **Tùy chỉnh thư mục Input, Output và User**
-- **Tham số khởi động** - Trình chỉnh sửa liệt kê mọi tùy chọn
+- **Launch** - Công tắc cho chế độ VRAM, VRAM động, xem trước và mạng, cùng trình chỉnh sửa tham số khởi động liệt kê mọi tùy chọn
 - **ComfyUI-Manager** - Giao diện mới hoặc cũ, mức bảo mật, cài qua pip hoặc URL Git
 - **Quản lý phiên bản gói** - Cố định phiên bản, ví dụ `numpy==1.26.4`
 - **Bộ nhớ đệm của gói** - Giữ hoặc xóa bộ nhớ đệm UV/PIP
-- **Thông tin hệ thống** - GPU, RAM, Python, Torch, ComfyUI, đường dẫn dài
-- Chủ đề, cỡ chữ, chú giải và nền bảng điều khiển
+- **Install** - Cho biết tiện ích nào đã được cài và mỗi tiện ích cần phiên bản Torch nào
+- **Overview** - GPU, RAM, Python, Torch, ComfyUI, đường dẫn dài
+- Chủ đề, cỡ chữ, chú giải và nền console
 - Liên kết đến quy trình và khóa học ComfyUI của Pixaroma
 
 </details>
@@ -147,10 +149,12 @@
 Mở **ComfyUI-EZi Launcher** và chọn chế độ.
 
 - **Desktop** - Trong cửa sổ EZi Desktop
-- **Browser** - Trong trình duyệt với bảng điều khiển cổ điển
-- **Hybrid** - Trong trình duyệt với bảng điều khiển EZi
+- **Browser** - Trong trình duyệt với console cổ điển
+- **Hybrid** - Trong trình duyệt với console EZi
 
 Khởi chạy với **KitchenAttention**, **SageAttention** hoặc **FlashAttention**. Với Sage và Flash, hãy cài tiện ích tương ứng trước.
+
+Chế độ attention chỉ được chọn tại đây - EZi tự loại bỏ các tùy chọn attention xung đột khỏi tham số khởi động.
 
 ---
 
@@ -158,7 +162,7 @@ Khởi chạy với **KitchenAttention**, **SageAttention** hoặc **FlashAttent
 
 ## 🧩 Tiện ích bổ sung
 
-Các tiện ích nằm trong thư mục **Add-ons**. Hầu hết cũng có trong **EZi Desktop > Menu**.
+Các tiện ích nằm trong thư mục **Add-ons**. Hầu hết cũng có trong **EZi Desktop > Easy menu > Install / Maintenance**.
 
 | Tiện ích | Chức năng |
 |---|---|
@@ -172,7 +176,7 @@ Các tiện ích nằm trong thư mục **Add-ons**. Hầu hết cũng có trong
 | **Torch-Pack** | Chuyển phiên bản PyTorch và CUDA |
 | **Easy-model2GGUF** | Chuyển mô hình sang GGUF (Q2_K đến Q8_0) |
 | **Long-Paths-Enabler** | Bật hỗ trợ đường dẫn dài trong Windows |
-| **Toggle-DynamicVRAM** | Bật hoặc tắt `--disable-dynamic-vram` |
+| **Toggle-DynamicVRAM** | Bật hoặc tắt `--disable-dynamic-vram`<br>(cũng là công tắc trong **Easy menu > Launch**) |
 
 <details>
 <summary><b>Phiên bản Torch-Pack và khả năng hỗ trợ tiện ích</b></summary>
@@ -315,6 +319,12 @@ Mới dùng EZi? Nhấp vào bất kỳ hình nào trong truyện để xem ở 
     <td align="center"><a href="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3"><img src="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3" width="100%" alt="Hệ thống của bạn"></a></td>
   </tr>
 </table>
+
+<a id="license"></a>
+
+## 📄 Giấy phép
+
+[MIT](../LICENSE), ngoại trừ `EZi_Console_Filter.py` chạy bên trong ComfyUI và dùng giấy phép GPL-3.0-or-later.
 
 <div align="center">
 

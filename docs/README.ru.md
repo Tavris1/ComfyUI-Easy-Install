@@ -56,14 +56,15 @@
 - **Один щелчок** - Автоматическая настройка Git, Python, PyTorch, ComfyUI и узлов
 - **Без ручной настройки** - Python, ComfyUI и модели в одной папке
 - **Дополнения в один щелчок** - Nunchaku, SageAttention, FlashAttention, InsightFace и другие
-- **EZi Desktop** - Отдельное окно с умной консолью и меню
-  - Версии PyTorch/CUDA (Torch-Pack)
+- **EZi Desktop** - Отдельное окно с умной консолью и Easy menu
+  - Дополнения и версии PyTorch/CUDA (Torch-Pack) со статусом установки
   - Версии ComfyUI и интерфейса
   - Папки моделей и папки Input/Output/User
-  - Аргументы запуска и Dynamic VRAM
+  - Параметры запуска: режим VRAM, Dynamic VRAM, способ предпросмотра, доступ по сети и порт
   - Настройки ComfyUI-Manager и закреплённые версии пакетов
   - Кеш UV/PIP и преобразование в GGUF
 - **EZi Launcher** - Запуск, обновление, открытие папок, сохранение и восстановление снимков состояния
+- **EZi Node Connect** - Небольшая игра-головоломка, пока идёт установка или рендер
 
 <details>
 <summary><b>Что умеет EZi Desktop</b></summary>
@@ -78,11 +79,12 @@
 - **Захват экрана** - Снимки и видеозапись экрана
 - **Папки моделей** - Подключение нескольких существующих папок
 - **Выбор папок Input, Output и User**
-- **Аргументы запуска** - Редактор со списком всех параметров
+- **Launch** - Переключатели режима VRAM, Dynamic VRAM, предпросмотра и сети, а также редактор аргументов запуска со списком всех параметров
 - **ComfyUI-Manager** - Новый или классический интерфейс, уровень безопасности, установка через pip и по URL Git
 - **Управление версиями пакетов** - Закрепление версий, например `numpy==1.26.4`
 - **Кеш пакетов** - Сохранение или очистка кеша UV/PIP
-- **Сведения о системе** - GPU, RAM, Python, Torch, ComfyUI, длинные пути
+- **Install** - Показывает, какие дополнения установлены и какая версия Torch нужна каждому
+- **Overview** - GPU, RAM, Python, Torch, ComfyUI, длинные пути
 - Темы, размер текста, подсказки и фон консоли
 - Ссылки на схемы Pixaroma и курс по ComfyUI
 
@@ -152,13 +154,15 @@
 
 Возможен запуск с **KitchenAttention**, **SageAttention** или **FlashAttention**. Для Sage и Flash сначала установите дополнение.
 
+Режим attention выбирается только здесь - EZi сам удаляет из аргументов запуска конфликтующие параметры attention.
+
 ---
 
 <a id="addons"></a>
 
 ## 🧩 Дополнения
 
-Дополнения находятся в **Add-ons**. Большинство также доступно через **EZi Desktop > Menu**.
+Дополнения находятся в **Add-ons**. Большинство также доступно через **EZi Desktop > Easy menu > Install / Maintenance**.
 
 | Дополнение | Назначение |
 |---|---|
@@ -172,7 +176,7 @@
 | **Torch-Pack** | Переключает версии PyTorch и CUDA |
 | **Easy-model2GGUF** | Преобразует модели в GGUF (от Q2_K до Q8_0) |
 | **Long-Paths-Enabler** | Включает поддержку длинных путей в Windows |
-| **Toggle-DynamicVRAM** | Переключает параметр `--disable-dynamic-vram` |
+| **Toggle-DynamicVRAM** | Переключает параметр `--disable-dynamic-vram`<br>(также переключатель в **Easy menu > Launch**) |
 
 <details>
 <summary><b>Версии Torch-Pack и совместимость дополнений</b></summary>
@@ -315,6 +319,12 @@
     <td align="center"><a href="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3"><img src="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3" width="100%" alt="Ваша система"></a></td>
   </tr>
 </table>
+
+<a id="license"></a>
+
+## 📄 Лицензия
+
+[MIT](../LICENSE), кроме `EZi_Console_Filter.py`: он работает внутри ComfyUI и распространяется под GPL-3.0-or-later.
 
 <div align="center">
 

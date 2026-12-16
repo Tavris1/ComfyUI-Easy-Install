@@ -56,21 +56,22 @@
 - **Tek tıklama** - Git, Python, PyTorch, ComfyUI ve düğümler otomatik yapılandırılır
 - **Elle yapılandırma gerekmez** - Python, ComfyUI ve modeller tek klasörde bulunur
 - **Tek tıklamayla eklentiler** - Nunchaku, SageAttention, FlashAttention, InsightFace ve daha fazlası
-- **EZi Desktop** - Akıllı konsolu ve menüsü olan ayrı bir pencere
-  - PyTorch/CUDA sürümleri (Torch-Pack)
+- **EZi Desktop** - Akıllı konsolu ve Easy menu'sü olan ayrı bir pencere
+  - Eklentiler ve PyTorch/CUDA sürümleri (Torch-Pack), kurulum durumuyla
   - ComfyUI ve ön yüz sürümleri
   - Model klasörleri ve Input/Output/User klasörleri
-  - Başlatma parametreleri ve Dynamic VRAM
+  - Başlatma seçenekleri: VRAM modu, Dynamic VRAM, önizleme yöntemi, ağ erişimi ve port
   - ComfyUI-Manager ayarları ve sabitlenmiş paketler
   - UV/PIP önbelleği ve GGUF dönüşümü
 - **EZi Launcher** - Başlatma, güncelleme, klasör açma, anlık görüntü kaydetme ve geri yükleme
+- **EZi Node Connect** - Kurulum sırasında veya render beklerken oynanan küçük bir bulmaca oyunu
 
 <details>
 <summary><b>EZi Desktop ile neler yapabilirsiniz?</b></summary>
 
 - ComfyUI’ı kendi penceresinde, tarayıcıda veya her ikisinde çalıştırın
 - Yeni ComfyUI ve EZi sürümleri için bildirim alın
-- Modelleri doğrudan doğru klasöre indirin
+- ComfyUI'den indirilen modeller doğrudan doğru klasöre kaydedilir
 - **Konsol**
   - Arama yapın (Ctrl+F) ve günlüğü .txt olarak kaydedin (Ctrl+S)
   - Konsolu ayrı bir pencereye taşıyın
@@ -78,11 +79,12 @@
 - **Ekran yakalama** - Ekran görüntüsü veya video kaydı
 - **Model klasörleri** - Birden fazla mevcut klasörü bağlayın
 - **Özel Input, Output ve User klasörleri**
-- **Başlatma parametreleri** - Tüm seçenekleri listeleyen düzenleyici
+- **Launch** - VRAM modu, Dynamic VRAM, önizleme ve ağ anahtarları ile tüm seçenekleri listeleyen başlatma parametreleri düzenleyicisi
 - **ComfyUI-Manager** - Yeni veya eski arayüz, güvenlik düzeyi, pip ve Git URL’siyle kurulum
 - **Paket sürümlerini sabitleme** - Örnek sabit sürüm: `numpy==1.26.4`
 - **Paket önbelleği** - UV/PIP önbelleğini koruyun veya temizleyin
-- **Sistem bilgileri** - GPU, RAM, Python, Torch, ComfyUI, uzun yollar
+- **Install** - Hangi eklentilerin kurulu olduğunu ve her birinin hangi Torch sürümünü gerektirdiğini gösterir
+- **Overview** - GPU, RAM, Python, Torch, ComfyUI, uzun yollar
 - Tema, yazı boyutu, araç ipuçları ve konsol arka planı
 - Pixaroma iş akışlarına ve ComfyUI kursuna bağlantılar
 
@@ -152,13 +154,15 @@
 
 **KitchenAttention**, **SageAttention** veya **FlashAttention** ile başlatın. Sage ve Flash için önce eklentiyi kurun.
 
+Attention modu yalnızca buradan seçilir - EZi, başlatma parametrelerindeki çakışan attention seçeneklerini kaldırır.
+
 ---
 
 <a id="addons"></a>
 
 ## 🧩 Eklentiler
 
-Eklentiler **Add-ons** klasöründedir. Çoğuna **EZi Desktop > Menu** üzerinden de erişilebilir.
+Eklentiler **Add-ons** klasöründedir. Çoğuna **EZi Desktop > Easy menu > Install / Maintenance** üzerinden de erişilebilir.
 
 | Eklenti | İşlevi |
 |---|---|
@@ -172,7 +176,7 @@ Eklentiler **Add-ons** klasöründedir. Çoğuna **EZi Desktop > Menu** üzerind
 | **Torch-Pack** | PyTorch ve CUDA sürümlerini değiştirir |
 | **Easy-model2GGUF** | Modelleri GGUF’ye dönüştürür (Q2_K–Q8_0) |
 | **Long-Paths-Enabler** | Windows’ta uzun yolları etkinleştirir |
-| **Toggle-DynamicVRAM** | Şu seçeneği açıp kapatır: `--disable-dynamic-vram` |
+| **Toggle-DynamicVRAM** | Şu seçeneği açıp kapatır: `--disable-dynamic-vram`<br>(**Easy menu > Launch** içinde anahtar olarak da var) |
 
 <details>
 <summary><b>Torch-Pack sürümleri ve eklenti desteği</b></summary>
@@ -315,6 +319,12 @@ EZi’yi ilk kez mi kullanıyorsunuz? Çizgi romandaki görsellere tıklayarak t
     <td align="center"><a href="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3"><img src="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3" width="100%" alt="Sisteminiz"></a></td>
   </tr>
 </table>
+
+<a id="license"></a>
+
+## 📄 Lisans
+
+[MIT](../LICENSE); ComfyUI içinde çalışan `EZi_Console_Filter.py` hariç, o dosya GPL-3.0-or-later lisanslıdır.
 
 <div align="center">
 

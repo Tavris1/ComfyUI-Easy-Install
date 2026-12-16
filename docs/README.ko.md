@@ -56,14 +56,15 @@
 - **원클릭 설치** - Git, Python, PyTorch, ComfyUI와 노드를 자동으로 설정합니다
 - **수동 설정 불필요** - Python, ComfyUI와 모델이 한 폴더에 있습니다
 - **원클릭 추가 기능** - Nunchaku, SageAttention, FlashAttention, InsightFace 등
-- **EZi Desktop** - 스마트 콘솔과 설정 메뉴를 갖춘 전용 창
-  - PyTorch/CUDA 버전(Torch-Pack)
+- **EZi Desktop** - 스마트 콘솔과 Easy menu를 갖춘 전용 창
+  - 추가 기능 및 PyTorch/CUDA 버전(Torch-Pack), 설치 상태 표시
   - ComfyUI 및 프런트엔드 버전
   - 모델 폴더 및 Input/Output/User 폴더
-  - 시작 인수 및 Dynamic VRAM
+  - 시작 옵션: VRAM 모드, Dynamic VRAM, 미리보기 방식, 네트워크 접근 및 포트
   - ComfyUI-Manager 설정 및 패키지 버전 고정
   - UV/PIP 캐시 및 GGUF 변환
 - **EZi Launcher** - 시작, 업데이트, 폴더 열기, 스냅샷 저장 및 복원
+- **EZi Node Connect** - 설치 중이나 렌더링을 기다리는 동안 즐기는 미니 퍼즐 게임
 
 <details>
 <summary><b>EZi Desktop에서 할 수 있는 일</b></summary>
@@ -78,11 +79,12 @@
 - **화면 캡처** - 스크린샷 또는 화면 녹화
 - **모델 폴더** - 기존 모델 폴더 여러 개 연결
 - **Input, Output, User 폴더 사용자 지정**
-- **시작 인수** - 모든 옵션을 확인할 수 있는 편집기
+- **Launch** - VRAM 모드, Dynamic VRAM, 미리보기, 네트워크 스위치와 모든 옵션을 확인할 수 있는 시작 인수 편집기
 - **ComfyUI-Manager** - 새 UI 또는 기존 UI 선택, 보안 수준 설정, pip 및 Git URL로 설치
 - **패키지 버전 관리** - 버전 고정 예시: `numpy==1.26.4`
 - **패키지 캐시** - UV/PIP 캐시 유지 또는 정리
-- **시스템 정보** - GPU, RAM, Python, Torch, ComfyUI, 긴 경로 지원 상태
+- **Install** - 설치된 추가 기능과 각 기능에 필요한 Torch 버전 표시
+- **Overview** - GPU, RAM, Python, Torch, ComfyUI, 긴 경로 지원 상태
 - 테마, 글자 크기, 도구 설명 및 콘솔 배경
 - Pixaroma 워크플로 및 ComfyUI 강좌 링크
 
@@ -152,13 +154,15 @@
 
 **KitchenAttention**, **SageAttention** 또는 **FlashAttention**으로 시작할 수 있습니다. Sage와 Flash는 먼저 추가 기능을 설치하세요.
 
+어텐션 모드는 여기에서만 선택합니다. EZi는 시작 인수에서 충돌하는 어텐션 옵션을 자동으로 제거합니다.
+
 ---
 
 <a id="addons"></a>
 
 ## 🧩 추가 기능
 
-추가 기능은 **Add-ons** 폴더에 있으며 대부분 **EZi Desktop > Menu**에서도 찾을 수 있습니다.
+추가 기능은 **Add-ons** 폴더에 있으며 대부분 **EZi Desktop > Easy menu > Install / Maintenance**에서도 찾을 수 있습니다.
 
 | 추가 기능 | 설명 |
 |---|---|
@@ -172,7 +176,7 @@
 | **Torch-Pack** | PyTorch 및 CUDA 버전 변경 |
 | **Easy-model2GGUF** | 모델을 GGUF로 변환(Q2_K~Q8_0) |
 | **Long-Paths-Enabler** | Windows 긴 경로 지원 활성화 |
-| **Toggle-DynamicVRAM** | 다음 옵션 전환: `--disable-dynamic-vram` |
+| **Toggle-DynamicVRAM** | 다음 옵션 전환: `--disable-dynamic-vram`<br>(**Easy menu > Launch**의 스위치로도 전환 가능) |
 
 <details>
 <summary><b>Torch-Pack 버전 및 추가 기능 지원</b></summary>
@@ -314,6 +318,12 @@ EZi가 처음이신가요? 만화의 이미지를 클릭하면 원본 크기로 
     <td align="center"><a href="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3"><img src="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3" width="100%" alt="시스템 정보"></a></td>
   </tr>
 </table>
+
+<a id="license"></a>
+
+## 📄 라이선스
+
+[MIT](../LICENSE). 단, `EZi_Console_Filter.py`는 ComfyUI 안에서 실행되므로 GPL-3.0-or-later 라이선스를 따릅니다.
 
 <div align="center">
 

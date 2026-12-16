@@ -56,14 +56,15 @@
 - **ワンクリック** - Git、Python、PyTorch、ComfyUI、ノードを自動設定
 - **手動設定不要** - Python、ComfyUI、モデルを 1 つのフォルダーに集約
 - **ワンクリックでアドオンを追加** - Nunchaku, SageAttention, FlashAttention, InsightFace など
-- **EZi Desktop** - スマートコンソールと設定メニューを備えた専用ウィンドウ
-  - PyTorch/CUDA のバージョン（Torch-Pack）
+- **EZi Desktop** - スマートコンソールと Easy menu を備えた専用ウィンドウ
+  - アドオンと PyTorch/CUDA のバージョン（Torch-Pack）、インストール状況つき
   - ComfyUI とフロントエンドのバージョン
   - モデルフォルダーと Input/Output/User フォルダー
-  - 起動引数と Dynamic VRAM
+  - 起動オプション：VRAM モード、Dynamic VRAM、プレビュー方式、ネットワークアクセス、ポート
   - ComfyUI-Manager の設定とパッケージのバージョン固定
   - UV/PIP キャッシュと GGUF 変換
 - **EZi Launcher** - 起動、更新、フォルダーの表示、スナップショットの保存・復元
+- **EZi Node Connect** - インストール中やレンダリング待ちに遊べるミニパズルゲーム
 
 <details>
 <summary><b>EZi Desktop でできること</b></summary>
@@ -78,11 +79,12 @@
 - **画面キャプチャ** - スクリーンショットまたは画面録画
 - **モデルフォルダー** - 既存の複数のモデルフォルダーを連携
 - **Input、Output、User フォルダーの変更**
-- **起動引数** - すべてのオプションを一覧できるエディター
+- **Launch** - VRAM モード、Dynamic VRAM、プレビュー、ネットワークのスイッチと、すべてのオプションを一覧できる起動引数エディター
 - **ComfyUI-Manager** - 新旧 UI の切り替え、セキュリティレベルの設定、pip や Git URL からのインストール
 - **パッケージ管理** - バージョンを固定（例） `numpy==1.26.4`
 - **パッケージキャッシュ** - UV/PIP キャッシュの保持または削除
-- **システム情報** - GPU, RAM, Python, Torch, ComfyUI, 長いパスの状態
+- **Install** - どのアドオンがインストール済みか、それぞれに必要な Torch のバージョンを表示
+- **Overview** - GPU, RAM, Python, Torch, ComfyUI, 長いパスの状態
 - テーマ、文字サイズ、ツールチップ、コンソール背景
 - Pixaroma のワークフローと ComfyUI 講座へのリンク
 
@@ -152,13 +154,15 @@
 
 **KitchenAttention**、**SageAttention**、**FlashAttention** を使用して起動できます。Sage と Flash は先にアドオンをインストールしてください。
 
+アテンションモードはここでのみ選択します。EZi は起動引数から競合するアテンション設定を自動で削除します。
+
 ---
 
 <a id="addons"></a>
 
 ## 🧩 アドオン
 
-アドオンは **Add-ons** にあり、多くは **EZi Desktop > Menu** からも使えます。
+アドオンは **Add-ons** にあり、多くは **EZi Desktop > Easy menu > Install / Maintenance** からも使えます。
 
 | アドオン | 機能 |
 |---|---|
@@ -172,7 +176,7 @@
 | **Torch-Pack** | PyTorch と CUDA のバージョンを切り替え |
 | **Easy-model2GGUF** | モデルを GGUF に変換（Q2_K～Q8_0） |
 | **Long-Paths-Enabler** | Windows の長いパスを有効化 |
-| **Toggle-DynamicVRAM** | 次の設定を切り替え： `--disable-dynamic-vram` |
+| **Toggle-DynamicVRAM** | 次の設定を切り替え： `--disable-dynamic-vram`<br>（**Easy menu > Launch** のスイッチでも切り替え可能） |
 
 <details>
 <summary><b>Torch-Pack のバージョンとアドオンの対応状況</b></summary>
@@ -224,6 +228,7 @@
 <details>
 <summary><b>ファイルが見つからない、またはブロックされる</b></summary>
 
+- ウイルス対策ソフトが Python のファイルをブロックした可能性があります
 - ファイルが見つからない場合は Windows セキュリティの「保護の履歴」で Python のファイルを確認し、許可してからフォルダーを削除し、再インストールします。
 
 </details>
@@ -313,6 +318,12 @@
     <td align="center"><a href="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3"><img src="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3" width="100%" alt="システム情報"></a></td>
   </tr>
 </table>
+
+<a id="license"></a>
+
+## 📄 ライセンス
+
+[MIT](../LICENSE)。ただし `EZi_Console_Filter.py` は ComfyUI 内で動作するため、GPL-3.0-or-later です。
 
 <div align="center">
 

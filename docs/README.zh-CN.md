@@ -56,14 +56,15 @@
 - **一键安装** - 自动配置 Git、Python、PyTorch、ComfyUI 和节点
 - **无需手动配置** - Python、ComfyUI 和模型都在同一文件夹中
 - **一键添加组件** - Nunchaku, SageAttention, FlashAttention, InsightFace 等
-- **EZi Desktop** - 独立窗口，配有智能控制台和设置菜单
-  - PyTorch/CUDA 版本（Torch-Pack）
+- **EZi Desktop** - 独立窗口，配有智能控制台和 Easy menu
+  - 组件和 PyTorch/CUDA 版本（Torch-Pack），显示安装状态
   - ComfyUI 和前端版本
   - 模型目录及 Input/Output/User 目录
-  - 启动参数和动态显存
+  - 启动选项：显存模式、动态显存、预览方式、网络访问和端口
   - ComfyUI-Manager 设置和固定版本的软件包
   - UV/PIP 缓存和 GGUF 转换
 - **EZi Launcher** - 启动、更新、打开文件夹，以及保存和恢复快照
+- **EZi Node Connect** - 安装或等待渲染时可以玩的益智小游戏
 
 <details>
 <summary><b>EZi Desktop 的功能</b></summary>
@@ -78,11 +79,12 @@
 - **屏幕捕获** - 截图或录屏
 - **模型目录** - 关联多个已有的模型文件夹
 - **自定义 Input、Output 和 User 目录**
-- **启动参数** - 编辑器列出所有可用选项
+- **Launch** - 显存模式、动态显存、预览和网络开关，以及列出所有选项的启动参数编辑器
 - **ComfyUI-Manager** - 切换新旧界面、设置安全级别、通过 pip 或 Git URL 安装
 - **软件包版本管理** - 固定版本，例如 `numpy==1.26.4`
 - **软件包缓存** - 保留或清理 UV/PIP 缓存
-- **系统信息** - GPU, RAM, Python, Torch, ComfyUI, 长路径支持
+- **Install** - 显示已安装的组件及每个组件所需的 Torch 版本
+- **Overview** - GPU, RAM, Python, Torch, ComfyUI, 长路径支持
 - 主题、字号、工具提示和控制台背景
 - Pixaroma 工作流和 ComfyUI 课程链接
 
@@ -152,13 +154,15 @@
 
 可使用 **KitchenAttention**、**SageAttention** 或 **FlashAttention** 启动。使用 Sage 和 Flash 前须安装对应组件。
 
+注意力模式只在此处选择，EZi 会自动从启动参数中移除冲突的注意力选项。
+
 ---
 
 <a id="addons"></a>
 
 ## 🧩 附加组件
 
-组件位于 **Add-ons** 文件夹，多数组件也可在 **EZi Desktop > Menu** 中找到。
+组件位于 **Add-ons** 文件夹，多数组件也可在 **EZi Desktop > Easy menu > Install / Maintenance** 中找到。
 
 | 组件 | 功能 |
 |---|---|
@@ -172,7 +176,7 @@
 | **Torch-Pack** | 切换 PyTorch 和 CUDA 版本 |
 | **Easy-model2GGUF** | 将模型转换为 GGUF（Q2_K 至 Q8_0） |
 | **Long-Paths-Enabler** | 启用 Windows 长路径支持 |
-| **Toggle-DynamicVRAM** | 切换 `--disable-dynamic-vram` |
+| **Toggle-DynamicVRAM** | 切换 `--disable-dynamic-vram`<br>（也可在 **Easy menu > Launch** 中切换） |
 
 <details>
 <summary><b>Torch-Pack 版本与组件兼容性</b></summary>
@@ -224,6 +228,7 @@
 <details>
 <summary><b>文件缺失或被阻止</b></summary>
 
+- 杀毒软件可能拦截了 Python 文件。
 - 文件缺失或被阻止时，在 Windows 安全中心的“保护历史记录”查看 Python 文件。
 - 允许这些文件后删除安装文件夹并重新安装。
 
@@ -314,6 +319,12 @@
     <td align="center"><a href="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3"><img src="https://github.com/user-attachments/assets/2fe2fbf4-bd2f-4d12-929d-cf355fd19ad3" width="100%" alt="系统信息"></a></td>
   </tr>
 </table>
+
+<a id="license"></a>
+
+## 📄 许可证
+
+[MIT](../LICENSE)，`EZi_Console_Filter.py` 除外：它在 ComfyUI 内运行，采用 GPL-3.0-or-later 许可。
 
 <div align="center">
 
