@@ -27,8 +27,9 @@ import json
 import subprocess
 import traceback
 import locale
+import re
 
-EZI_VERSION = "3.30.3"
+EZI_VERSION = "3.30.4"
 
 EZI_AURORA_PALETTE_ID = "ezi_aurora"
 EZI_AURORA_PALETTE_VERSION = 1
@@ -180,6 +181,15 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ICON_PATH = os.path.join(SCRIPT_DIR, "comfyui_icon.png")
 WINDOW_STATE_FILE = os.path.join(SCRIPT_DIR, ".comfyui_desktop_state.json")
 SERVER_LOG_FILE = os.path.join(SCRIPT_DIR, ".comfyui_server.log")
+# Guards all read-modify-write cycles on the state/settings files; the pywebview
+# API runs on its own threads, so writers can otherwise interleave and clobber.
+_SETTINGS_LOCK = threading.RLock()
+
+# EZi Games: game state lives under ui_settings["games"] in the window state file.
+_GAME_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}")
+
+def _game_id_ok(game_id):
+    return isinstance(game_id, str) and _GAME_ID_RE.fullmatch(game_id) is not None
 
 # Embed icon as base64 for the loading splash
 _ICON_B64 = ""
@@ -241,10 +251,11 @@ def save_window_state(window):
         # Filter out None / negative values that pywebview may return on some platforms
         if any(v is None or v < 0 for v in geometry.values()):
             return
-        state = load_window_state()
-        state.update(geometry)
-        with open(WINDOW_STATE_FILE, "w") as f:
-            json.dump(state, f)
+        with _SETTINGS_LOCK:
+            state = load_window_state()
+            state.update(geometry)
+            with open(WINDOW_STATE_FILE, "w") as f:
+                json.dump(state, f)
     except Exception:
         pass
 
@@ -266,10 +277,11 @@ def save_comfy_storage(data):
     data = {k: v for k, v in data.items() if not k.startswith(_STORAGE_SKIP_PREFIXES)}
     if len(json.dumps(data)) > _MAX_STORAGE_BYTES:
         return
-    state = load_window_state()
-    state["comfy_storage"] = data
-    with open(WINDOW_STATE_FILE, "w") as f:
-        json.dump(state, f)
+    with _SETTINGS_LOCK:
+        state = load_window_state()
+        state["comfy_storage"] = data
+        with open(WINDOW_STATE_FILE, "w") as f:
+            json.dump(state, f)
 
 
 def _load_settings():
@@ -281,10 +293,11 @@ def _load_settings():
 def _save_settings(settings):
     if not isinstance(settings, dict):
         return
-    state = load_window_state()
-    state["settings"] = settings
-    with open(WINDOW_STATE_FILE, "w") as f:
-        json.dump(state, f)
+    with _SETTINGS_LOCK:
+        state = load_window_state()
+        state["settings"] = settings
+        with open(WINDOW_STATE_FILE, "w") as f:
+            json.dump(state, f)
 
 
 def _ensure_ezi_aurora_palette(settings):
@@ -812,36 +825,37 @@ def get_custom_paths():
 def set_custom_paths(input_dir, output_dir, user_dir):
     """Write custom paths into launch_args in the window state file."""
     try:
-        state = {}
-        if os.path.isfile(WINDOW_STATE_FILE):
-            with open(WINDOW_STATE_FILE) as f:
-                state = json.load(f)
-        args_str = state.get("launch_args", "")
-        # Remove existing path flags
-        tokens = args_str.split()
-        flags = {"--input-directory", "--output-directory", "--user-directory"}
-        clean = []
-        skip = False
-        for tok in tokens:
-            if skip:
-                skip = False
-                continue
-            if tok in flags:
-                skip = True
-                continue
-            clean.append(tok)
-        # Append new non-empty paths
-        pairs = [
-            ("--input-directory",  input_dir.strip()),
-            ("--output-directory", output_dir.strip()),
-            ("--user-directory",   user_dir.strip()),
-        ]
-        for flag, val in pairs:
-            if val:
-                clean += [flag, val]
-        state["launch_args"] = " ".join(clean)
-        with open(WINDOW_STATE_FILE, "w") as f:
-            json.dump(state, f)
+        with _SETTINGS_LOCK:
+            state = {}
+            if os.path.isfile(WINDOW_STATE_FILE):
+                with open(WINDOW_STATE_FILE) as f:
+                    state = json.load(f)
+            args_str = state.get("launch_args", "")
+            # Remove existing path flags
+            tokens = args_str.split()
+            flags = {"--input-directory", "--output-directory", "--user-directory"}
+            clean = []
+            skip = False
+            for tok in tokens:
+                if skip:
+                    skip = False
+                    continue
+                if tok in flags:
+                    skip = True
+                    continue
+                clean.append(tok)
+            # Append new non-empty paths
+            pairs = [
+                ("--input-directory",  input_dir.strip()),
+                ("--output-directory", output_dir.strip()),
+                ("--user-directory",   user_dir.strip()),
+            ]
+            for flag, val in pairs:
+                if val:
+                    clean += [flag, val]
+            state["launch_args"] = " ".join(clean)
+            with open(WINDOW_STATE_FILE, "w") as f:
+                json.dump(state, f)
         return {"ok": True, "launch_args": state["launch_args"]}
     except Exception as e:
         return {"error": str(e)}
@@ -917,13 +931,14 @@ def add_pinned_package(spec):
     if not spec:
         return {"error": "Empty package spec"}
     try:
-        pkgs = get_pinned_packages()
-        pkg_name = spec.split("==")[0].split(">=")[0].split("<=")[0].split("!=")[0].strip().lower()
-        pkgs = [p for p in pkgs
-                if p.split("==")[0].split(">=")[0].split("<=")[0].split("!=")[0].strip().lower() != pkg_name]
-        pkgs.append(spec)
-        with open(PINNED_PACKAGES_FILE, "w") as f:
-            json.dump(pkgs, f, indent=2)
+        with _SETTINGS_LOCK:
+            pkgs = get_pinned_packages()
+            pkg_name = spec.split("==")[0].split(">=")[0].split("<=")[0].split("!=")[0].strip().lower()
+            pkgs = [p for p in pkgs
+                    if p.split("==")[0].split(">=")[0].split("<=")[0].split("!=")[0].strip().lower() != pkg_name]
+            pkgs.append(spec)
+            with open(PINNED_PACKAGES_FILE, "w") as f:
+                json.dump(pkgs, f, indent=2)
         return {"ok": True, "packages": pkgs}
     except Exception as e:
         return {"error": str(e)}
@@ -932,10 +947,11 @@ def add_pinned_package(spec):
 def remove_pinned_package(spec):
     """Remove a package spec from the pinned list. Returns dict."""
     try:
-        pkgs = get_pinned_packages()
-        pkgs = [p for p in pkgs if p != spec]
-        with open(PINNED_PACKAGES_FILE, "w") as f:
-            json.dump(pkgs, f, indent=2)
+        with _SETTINGS_LOCK:
+            pkgs = get_pinned_packages()
+            pkgs = [p for p in pkgs if p != spec]
+            with open(PINNED_PACKAGES_FILE, "w") as f:
+                json.dump(pkgs, f, indent=2)
         return {"ok": True, "packages": pkgs}
     except Exception as e:
         return {"error": str(e)}
@@ -1803,10 +1819,12 @@ INJECTED_JS = """
     /* ── Desktop Settings Panel (Cmd+Shift+U / Ctrl+Shift+U) ── */
     (function() {
         var PANEL_ID = '_comfy_desktop_panel';
+        window._eziModalOpen = false;  /* initialize — EZi Games keydown reads this bare global */
 
         function removePanel() {
             var p = document.getElementById(PANEL_ID);
             if (p) p.remove();
+            window._eziModalOpen = false;  /* EZi Games key handling yields while the panel is closed */
         }
 
         function row(label, value) {
@@ -1822,6 +1840,7 @@ INJECTED_JS = """
 
         function buildPanel() {
             if (document.getElementById(PANEL_ID)) { removePanel(); return; }
+            window._eziModalOpen = true;  /* EZi Games ignores Escape/Tab while the panel is open */
 
             var overlay = document.createElement('div');
             overlay.id = PANEL_ID;
@@ -3092,7 +3111,7 @@ INJECTED_JS = """
 
     /* ── EZi top toolbar (Folders / Easy menu) ── */
     (function() {
-        if (document.getElementById('_ezi_topbar')) return;
+        if (document.getElementById('bar')) return;
         function btnStyle(bg) {
             return 'background:' + bg + ';color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:5px;padding:4px 10px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:opacity .15s;';
         }
@@ -3107,7 +3126,7 @@ INJECTED_JS = """
         }
 
         var bar = document.createElement('div');
-        bar.id = '_ezi_topbar';
+        bar.id = 'bar';  /* id 'bar' so the EZi Games outside-click handler attaches to it */
         bar.style.cssText = 'position:fixed;top:0;right:0;z-index:99999;display:flex;gap:6px;padding:6px 10px;';
 
         // Folders dropdown
@@ -3136,6 +3155,8 @@ INJECTED_JS = """
         var easyMenu = document.createElement('div');
         easyMenu.style.cssText = menuStyle();
         easyMenu.innerHTML =
+            '<button style="' + itemStyle() + '" data-act="toggle_games">🎮 EZi Games — show/hide</button>' +
+            '<div style="' + sepStyle() + '"></div>' +
             '<button style="' + itemStyle() + '" data-act="save_log">📰 Save log as .txt</button>' +
             '<div style="' + sepStyle() + '"></div>' +
             '<button style="' + itemStyle() + '" data-act="sel_copy">Copy selection</button>' +
@@ -3184,6 +3205,17 @@ INJECTED_JS = """
             var sel = getSel();
             if (act === 'save_log') {
                 pywebview.api.save_server_log();
+            } else if (act === 'toggle_games') {
+                var gamesShown = !document.body.classList.contains('ezi-no-games');
+                document.body.classList.toggle('ezi-no-games', gamesShown);
+                try {
+                    pywebview.api.get_ui_settings().then(function(raw) {
+                        var s = {};
+                        try { s = JSON.parse(raw) || {}; } catch (e2) {}
+                        s.showGames = !gamesShown;
+                        pywebview.api.save_ui_settings(JSON.stringify(s));
+                    });
+                } catch (e3) {}
             } else if (!sel) {
                 alert('Select some text first.');
             } else if (act === 'sel_copy') {
@@ -3244,6 +3276,619 @@ INJECTED_JS = """
 """
 
 
+# ── EZi Node Connect game (ported from Windows v3.30.4 ComfyUI-EZi-Games.html) ──
+EZI_GAMES_HTML = r"""<style>
+#ezi-games{display:none;position:fixed;inset:32px 0 0;background:#030914ad;z-index:99991;align-items:center;justify-content:center}
+#ezi-games.active{display:flex}
+#ezi-game-list{background:var(--nc-panel,#0b1926);border:1px solid var(--nc-border,#35526a);padding:20px;border-radius:16px;width:min(360px,92vw);display:grid;gap:12px;color:var(--nc-active,#82dfcd);font:600 19px "Segoe UI",sans-serif}
+#ezi-game-list button{cursor:pointer;background:var(--nc-btn,#203649);color:var(--nc-text,#edf3ff);border:1px solid var(--nc-border,#35526a);border-radius:8px;padding:12px;font:600 14px "Segoe UI",sans-serif}
+#ezi-game-list button:hover{border-color:var(--nc-active,#82dfcd)}
+
+#nc-launch[hidden]{display:none}
+#nc-launch{display:inline-flex;align-items:center;justify-content:center;height:22px;width:32px;flex-shrink:0;border:1px solid var(--nc-purple,#7563b5);border-radius:5px;color:var(--nc-purple,#c4b5fd);background:var(--nc-output,#282746);cursor:pointer;margin:0 4px}
+#nc-launch:hover{background:var(--nc-hover,#463866);color:var(--nc-text,#edf3ff)}
+#nc-mask{display:none;position:fixed;inset:0;z-index:99990;background:#030914ad;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
+#bar ~ #nc-mask{top:32px}
+#bar ~ #nc-mask #nc-box{max-height:calc(100vh - 56px)}
+#nc-mask.nc-on{display:flex}
+#nc-box{box-sizing:border-box;width:min(760px,96vw);max-height:95vh;overflow:auto;position:relative;padding:20px;border:1px solid var(--nc-border,#35526a);border-radius:17px;font:14px/1.35 "Segoe UI",sans-serif;color:var(--nc-text,#edf3ff);background:var(--nc-panel,#0b1926);box-shadow:0 15px 70px #0007;user-select:none;text-align:left}
+#nc-box button{font:600 13px "Segoe UI",sans-serif;border:1px solid var(--nc-border,#35526a);border-radius:8px;padding:8px 14px;cursor:pointer;background:var(--nc-btn,#203649);color:var(--nc-text,#edf3ff);white-space:nowrap;transition:background .16s}
+#nc-box button:hover{background:var(--nc-hover,#304c63)}
+#nc-box button:focus-visible,#nc-launch:focus-visible{outline:2px solid var(--nc-purple,#c4b5fd)}
+#nc-box button[hidden],#nc-box [hidden]{display:none}
+#nc-box .nc-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#nc-box strong{color:var(--nc-active,#82dfcd);font-size:20px;font-weight:600;margin-right:auto}
+#nc-box .nc-head{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content;grid-template-rows:32px;column-gap:10px;row-gap:0;margin-bottom:16px;align-items:center}
+#nc-box #nc-title{white-space:nowrap;line-height:26px;margin:0;justify-self:start}
+#nc-box #nc-stats{display:flex;flex-wrap:nowrap;white-space:nowrap;gap:var(--hud-gap,18px);font-size:var(--hud-size,13px);line-height:16px;color:var(--nc-muted,#a1b3cc);font-variant-numeric:tabular-nums;justify-self:end}
+#nc-stats span{flex:none}
+#nc-stats b{color:var(--nc-text,#edf3ff);font-weight:600;margin-left:4px}
+#nc-box #nc-stats.nc-pairs{display:grid;grid-template-columns:max-content max-content;column-gap:16px;row-gap:0;font-size:12px}
+#nc-box .nc-head.nc-narrow{grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:30px 36px}
+#nc-box .nc-head.nc-narrow #nc-stats{grid-column:1/-1;grid-row:2;justify-self:stretch;justify-content:space-between}
+#nc-box .nc-head.nc-narrow #nc-close{grid-row:1;grid-column:2}
+#nc-box .nc-head.nc-small{grid-template-rows:30px 66px}
+#nc-box .nc-head.nc-small #nc-stats.nc-pairs{font-size:11px;column-gap:6px}
+#nc-box .nc-head.nc-small #nc-stats.nc-pairs b{display:block;margin-left:0}
+#nc-box .nc-head.nc-small #nc-title{font-size:17px}
+#nc-box #nc-close{font-size:21px;padding:0 8px;border-color:transparent;background:transparent;color:var(--nc-muted,#a1b3cc)}
+#nc-box #nc-close:hover{color:var(--nc-text,#edf3ff);background:var(--nc-btn,#203649)}
+#nc-field{display:block;width:100%;height:auto;aspect-ratio:556/268;border-radius:12px;touch-action:manipulation;box-sizing:border-box;background:var(--nc-board,#081724);box-shadow:0 0 0 1px var(--nc-edge,#29465f)}
+#nc-field.nc-win{box-shadow:0 0 0 2px var(--nc-active,#82dfcd),0 0 18px var(--nc-glow,#82dfcd22)}
+#nc-box .nc-bottom{position:relative;display:flex;width:100%;box-sizing:border-box;margin-top:16px;padding:0 0 0 110px;direction:ltr;align-items:center;gap:12px;min-height:40px}
+#nc-box #nc-new{position:absolute;left:0;right:auto;top:50%;transform:translateY(-50%);margin:0;background:transparent;color:var(--nc-text,#bfd0e3)}
+#nc-box #nc-new:hover{background:var(--nc-btn,#203649);color:var(--nc-text,#edf3ff)}
+#nc-mask #nc-box #ezi-nc-footer #nc-new{color:var(--nc-text)}
+#nc-mask #nc-box #ezi-nc-footer #nc-new:hover{background:var(--nc-hover);color:var(--nc-text)}
+#nc-details{flex:1;min-width:0;text-align:center}
+#nc-actions{flex:none;margin-left:auto;display:flex;align-items:center;gap:10px}
+#nc-status{color:var(--nc-active,#82dfcd);font-weight:600;font-size:14px;line-height:22px}
+#nc-status.nc-win{font-size:18px}
+#nc-hint,#nc-storage{color:var(--nc-muted,#92aac4);font-size:13px;margin-top:3px}
+#nc-hint{line-height:18px;margin-top:0}
+#nc-storage{color:var(--nc-warning,#f2b544)}
+#nc-box #nc-next.nc-win{background:var(--nc-active,#82dfcd);color:var(--nc-ink,#09232d);border-color:var(--nc-active,#94e4d3)}
+#nc-box #nc-next.nc-win:hover{background:var(--nc-bright,#a5efdf)}
+@media(max-width:715px){#nc-box{padding:12px}#nc-box .nc-bottom{padding:0;flex-direction:column;align-items:stretch}#nc-box #nc-new{top:auto;bottom:0;transform:none}#nc-actions{align-self:flex-end}}
+@media(max-width:410px){#nc-status,#nc-hint{display:grid;align-items:center}#nc-status{min-height:44px}#nc-hint{min-height:36px}}
+@media(max-width:395px){#nc-box .nc-bottom,#nc-actions{gap:6px}#nc-box .nc-bottom button{padding:8px 7px;font-size:12px}}
+@media(max-width:315px){#nc-box .nc-bottom{padding-bottom:40px}#nc-actions{align-self:flex-end;flex-wrap:wrap;justify-content:flex-end}}
+</style>
+<div id="ezi-games"><div id="ezi-game-list" role="dialog" aria-label="EZi Games">EZi Games</div></div>
+<div id="nc-mask">
+<section id="nc-box" role="dialog" aria-modal="true" aria-labelledby="nc-title">
+<div class="nc-row nc-head"><strong id="nc-title">EZi Node Connect</strong><div id="nc-stats"><span>Level <b id="nc-level"></b></span><span>Moves <b id="nc-moves"></b></span><span>Score <b id="nc-score"></b></span><span>Best <b id="nc-best"></b></span></div><button id="nc-close" aria-label="Close game" title="Close (Esc)">&times;</button></div>
+<canvas id="nc-field" width="1112" height="536" aria-label="Rotate nodes to connect the input to Image Output"></canvas>
+<div class="nc-bottom"><button id="nc-new" title="Start at level 1 and keep your best score">New game</button><div id="nc-details" aria-live="polite"><div id="nc-status"></div><div id="nc-hint"></div></div><div id="nc-actions"><button id="nc-restart">Restart</button><button id="nc-next">Shuffle</button></div></div>
+<div id="nc-storage" role="status"></div>
+</section>
+</div>
+"""
+
+EZI_GAMES_JS = r"""
+(()=>{
+'use strict';
+const desktop=!!document.getElementById('nc-launch');
+const entries=new Map();
+const launch=document.getElementById('nc-launch'),menu=document.getElementById('ezi-games'),list=document.getElementById('ezi-game-list');
+let palette,active=null;
+function syncTheme(){
+    const root=document.documentElement;
+    const aurora=!desktop||root.classList.contains('theme-aurora');
+    const css=getComputedStyle(root);
+    let probe;
+    const read=(name,fallback)=>{
+        if(aurora)return fallback;
+        const value=css.getPropertyValue('--'+name).trim();
+        if(/^#[0-9a-f]{6}$/i.test(value))return value;
+        if(!probe){
+            const sample=document.createElement('canvas');
+            sample.width=sample.height=1;
+            probe=sample.getContext('2d');
+        }
+        probe.fillStyle=fallback;
+        probe.fillStyle=value||fallback;
+        return /^#[0-9a-f]{6}$/i.test(probe.fillStyle)?probe.fillStyle:fallback;
+    };
+    const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+    const mix=(a,b,t)=>'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+    const lum=c=>rgb(c).reduce((sum,v,i)=>sum+[.2126,.7152,.0722][i]*(v<=10?v/3294.6:((v/255+.055)/1.055)**2.4),0);
+    const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+    const ink=c=>lum(c)>.179?'#07111b':'#ffffff';
+    const readable=(color,base,min)=>{
+        const target=ink(base);
+        for(let i=0;i<16&&ratio(color,base)<min;i++)color=mix(color,target,.1);
+        return color;
+    };
+    const panel=read('modal-bg','#0b1926'),board=read('input-bg','#081724');
+    const text=read('text3','#edf3ff'),accent=readable(read('accent','#82dfcd'),panel,4.5);
+    const light=lum(board)>.4;
+    const purple=readable(light?'#6843ae':'#b49aff',board,4.5);
+    const idle=readable(read('text2','#a1b3cc'),board,4);
+    palette=aurora?{
+        panel:'#0b1926',board:'#081724',text:'#edf3ff',active:'#82dfcd',muted:'#a1b3cc',
+        border:'#35526a',btn:'#203649',hover:'#304c63',ink:'#09232d',bright:'#a5efdf',
+        purple:'#b49aff',output:'#282746',edge:'#29465f',idle:'#70b9fc',tile:'#12293d',
+        live:'#12383f',rim:'#347773',grid:'#1c3448',warning:'#f2b544'
+    }:{
+        panel,board,text,active:accent,muted:readable(read('text2','#a1b3cc'),panel,4.5),
+        border:read('border3','#49758a'),btn:read('btn-bg','#203649'),hover:read('btn-bg2','#304c63'),
+        ink:ink(accent),bright:mix(accent,lum(accent)>.179?'#ffffff':'#000000',.12),purple,output:mix(board,purple,.12),
+        edge:read('border2','#35526a'),idle,tile:mix(board,idle,.09),live:mix(board,accent,.13),
+        rim:mix(board,accent,.5),grid:mix(board,text,.13),warning:light?'#924000':'#f2b544'
+    };
+    palette.glow=palette.active+'22';
+    for(const node of [menu,document.getElementById('nc-mask'),launch]){
+        if(node)for(const [key,value] of Object.entries(palette))node.style.setProperty('--nc-'+key,value);
+    }
+    if(active&&active.repaint)active.repaint();
+}
+syncTheme();
+if(desktop)new MutationObserver(syncTheme).observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});
+
+function register(id,title,create){
+    let revision=null;
+    const storage={
+        async load(){
+            const result=await window.pywebview.api.load_game_state(id);
+            if(!result?.ok)throw Error();
+            const data=result.state;
+            revision=data?.Revision??null;
+            if(data!=null)delete data.Revision;
+            return data;
+        },
+        async save(data){
+            const payload=JSON.stringify({...data,Revision:revision});
+            const result=await window.pywebview.api.save_game_state(id,payload);
+            if(result?.ok)revision=result.revision;
+            return result;
+        }
+    };
+    entries.set(id,{title,create:()=>create(storage)});
+}
+function finish(){
+    if(active)active.close();
+    active=null;
+    menu.classList.remove('active');
+    document.body.classList.remove('ezi-playing');
+    if(desktop){_eziSetShellExpanded(!showingUI);launch.focus()}
+}
+function play(entry){
+    menu.classList.remove('active');
+    if(!entry.instance)entry.instance=entry.create();
+    active=entry.instance;
+    active.open();
+}
+function choose(){
+    if(desktop){closeAllDropdowns();document.body.classList.add('ezi-playing');_eziSetShellExpanded('full')}
+    if(entries.size===1){play(entries.values().next().value);return}
+    menu.classList.add('active');
+    list.querySelector('button').focus();
+}
+register('NodeConnect','EZi Node Connect',storage=>{
+const el=id=>document.getElementById('nc-'+id);
+const canvas=el('field'),mask=el('mask'),next=el('next'),status=el('status');
+const spin=(m,d)=>{if(m===16)return m;d&=3;return ((m<<d)|(m>>>(4-d)))&15};
+const rand=n=>Math.floor(Math.random()*n);
+const size=l=>[l<3?4:l<6?5:l<10?6:l<15?7:l<21?8:l<31?9:l<51?10:l<61?11:l<76?12:l<101?13:14,l<2?2:l<6?3:l<12?4:l<21?5:l<41?6:l<61?7:l<101?8:9];
+function neighbor(i,d,w,n){
+    return d===0?(i>=w?i-w:-1):d===1?(i%w<w-1?i+1:-1):d===2?(i+w<n?i+w:-1):i%w?i-1:-1;
+}
+function pairs(l,g){
+    const mate=g.map(()=>-1),tag=g.map(()=>0);
+    const count=l<51||!g.includes(16)?0:l<61?1:l<76?2:l<101?3:4;
+    const ids=g.map((_,i)=>i).filter(i=>spin(g[i],2)!==g[i]);
+    for(let k=1;k<=count&&ids.length>=2;k++){
+        const a=ids.splice((l%7+k*5)%ids.length,1)[0],b=ids.splice(Math.floor(ids.length/2),1)[0];
+        mate[a]=b;mate[b]=a;tag[a]=tag[b]=k;
+    }
+    return {mate,tag};
+}
+function crossTree(g,w,h,l){
+    const n=g.length,roots=Array.from({length:2*n},(_,i)=>i),edges=[],sites=[];
+    const root=i=>{while(i!==roots[i])i=roots[i];return i};
+    const join=(i,d)=>{
+        const j=neighbor(i,d,w,n);
+        const a=root(i+(g[i]===16&&d%2?n:0)),b=root(j+(g[j]===16&&d%2?n:0));
+        if(a===b)return;
+        roots[a]=b;
+        if(g[i]!==16)g[i]|=1<<d;
+        if(g[j]!==16)g[j]|=1<<(d^2);
+    };
+    for(let y=1+rand(2);y<h-1;y+=3)for(let x=1+rand(2);x<w-1;x+=3)sites.push(y*w+x);
+    const count=l<41?1:l<61?2:l<76?3:l<101?4:5;
+    for(let k=0;k<count;k++)g[sites.splice(rand(sites.length),1)[0]]=16;
+    for(let i=0;i<n;i++){
+        if(g[i]===16){for(let d=0;d<4;d++)join(i,d)}
+        else for(const d of [1,2])if(neighbor(i,d,w,n)>=0)edges.push([i,d]);
+    }
+    while(edges.length)join(...edges.splice(rand(edges.length),1)[0]);
+}
+function trace(s,c=s.Cells){
+    const w=s.Width,n=c.length,depth=Array(2*n).fill(-1),parent=Array(2*n).fill(-1),q=[];
+    if(c[s.Start]&8){q.push(s.Start);depth[s.Start]=0}
+    for(const v of q)for(let d=0;d<4;d++){
+        const i=v%n,j=neighbor(i,d,w,n);
+        if(j<0||(c[i]===16?(v>=n)!==!!(d%2):!(c[i]&(1<<d))))continue;
+        const u=j+(c[j]===16&&d%2?n:0);
+        if(depth[u]<0&&(c[j]===16||(c[j]&(1<<(d^2))))){
+            depth[u]=depth[v]+1;parent[u]=i;q.push(u);
+        }
+    }
+    let live=0;
+    for(let i=0;i<n;i++)if(depth[i]>=0&&(c[i]!==16||depth[n+i]>=0))live++;
+    return {depth,parent,live,won:live===n&&!!(c[s.End]&2)};
+}
+function generate(l,old){
+    const [w,h]=size(l),n=w*h,start=w*(l<3?0:rand(h)),end=w*(l<3?h-1:rand(h))+w-1;
+    const goal=Array(n).fill(0),stack=[start];
+    goal[start]=8;
+    if(l>=31)crossTree(goal,w,h,l);
+    else while(stack.length){
+        const i=stack[stack.length-1],dirs=[0,1,2,3].filter(d=>goal[neighbor(i,d,w,n)]===0);
+        if(!dirs.length){stack.pop();continue}
+        const d=dirs[rand(dirs.length)],j=neighbor(i,d,w,n);
+        goal[i]|=1<<d;goal[j]=1<<(d^2);stack.push(j);
+    }
+    goal[end]|=2;
+    const {mate}=pairs(l,goal),initial=goal.slice(),ids=goal.map((_,i)=>i).filter(i=>goal[i]<15 && mate[i]<i && (l!==1 || i!==start));
+    let count=Math.min(ids.length,l===1?2:l<25?2*l+1:ids.length);
+    while(count--){
+        const i=ids.splice(rand(ids.length),1)[0],t=l===1?3:rand(3)+1,r=spin(goal[i],t);
+        if(mate[i]>=0)initial[mate[i]]=spin(goal[mate[i]],t);
+        initial[i]=goal[i]===r?spin(r,1):r;
+    }
+    return {Level:l,Width:w,Height:h,Start:start,End:end,Goal:goal,Initial:initial,Cells:initial.slice(),Moves:0,Score:old?old.Score:0,BestScore:old?old.BestScore:0};
+}
+function valid(s){
+    if(!s || !['Level','Score','BestScore','Moves','Width','Height','Start','End'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0))return false;
+    const [w,h]=s.Level>=31&&s.Width===9&&s.Height===6?[9,6]:size(s.Level),n=w*h;
+    if(!s.Level||s.Score>s.BestScore||s.Width!==w||s.Height!==h||s.Start>=n||s.Start%w||s.End>=n||s.End%w!==w-1)return false;
+    if(!['Goal','Initial','Cells'].every(k=>Array.isArray(s[k])&&s[k].length===n&&s[k].every(m=>Number.isInteger(m)&&m>0&&m<=16)))return false;
+    const {mate}=pairs(s.Level,s.Goal);
+    let ports=0,bridges=0;
+    for(let i=0;i<n;i++){
+        if(s.Goal[i]===16){
+            if(w<10||i<w||i>=n-w||i%w===0||i%w===w-1)return false;
+            bridges++;ports+=4;
+        }
+        if(mate[i]>i)for(const key of ['Initial','Cells']){
+            if(![0,1,2,3].some(t=>[i,mate[i]].every(j=>spin(s.Goal[j],t)===s[key][j])))return false;
+        }
+        const rotations=[0,1,2,3].map(d=>spin(s.Goal[i],d));
+        if(!rotations.includes(s.Initial[i])||!rotations.includes(s.Cells[i]))return false;
+        for(let d=0;d<4;d++)if(s.Goal[i]&(1<<d))ports++;
+    }
+    return ports===2*(n+bridges) && trace(s,s.Goal).won && !trace(s,s.Initial).won;
+}
+function award(s){
+    const {mate}=pairs(s.Level,s.Goal);
+    const par=s.Goal.reduce((a,m,i)=>a+(mate[i]>i||s.Initial[i]===m?0:spin(m,1)===s.Initial[i]||spin(m,3)===s.Initial[i]?1:2),0);
+    return 10*s.Cells.length+5*Math.max(0,par-Math.max(0,s.Moves-par));
+}
+let links,state,network,ctx,layer,bg,points,pitch,angles=[],winTime=-2000,opened=false,loading=false;
+let dirty=false,saving=false,blocked=false;
+function warn(msg){el('storage').textContent=msg}
+async function save(){
+    if(!dirty||saving||blocked||!desktop)return;
+    saving=true;
+    try{
+        while(dirty){
+            dirty=false;
+            if(!valid(state)){blocked=true;warn('Invalid progress. Previous save kept.');return}
+            const result=await storage.save(state);
+            if(!result||!result.ok){
+                if(result?.conflict){blocked=true;warn('Progress changed elsewhere. Reopen EZi to load it.');return}
+                throw Error();
+            }
+            warn('');
+        }
+    }catch(e){dirty=true;warn('Could not save. Progress is kept in this window.')}
+    finally{saving=false}
+}
+function change(){dirty=true;save()}
+function setMap(s){
+    state=s;links=pairs(s.Level,s.Goal);
+    pitch=Math.min(80,Math.floor(420/s.Width),Math.floor(256/s.Height));
+    points=s.Cells.map((_,i)=>[278+(i%s.Width+.5-s.Width/2)*pitch,134+(Math.floor(i/s.Width)+.5-s.Height/2)*pitch]);
+    angles=[];winTime=-2000;refresh();
+}
+const hud=el('stats'),heading=el('title'),head=hud.parentElement;
+const fields=Array.from(hud.children);
+let lastFit='';
+function fitHud(){
+    if(!opened||!state)return;
+    const width=head.clientWidth;
+    if(!width)return;
+    const key=width+':'+fields.map(f=>f.textContent.length).join(',')+':'+el('close').hidden;
+    if(key===lastFit)return;
+    lastFit=key;
+    const narrow=width<630,small=width<360;
+    head.classList.toggle('nc-narrow',narrow);
+    head.classList.toggle('nc-small',small);
+    hud.classList.remove('nc-pairs');
+    hud.style.removeProperty('font-size');
+    const room=width-el('close').offsetWidth-20;
+    const fits=()=>{
+        const titleWidth=heading.getBoundingClientRect().width;
+        const statsWidth=fields.reduce((sum,f)=>sum+f.getBoundingClientRect().width,0)+3*parseFloat(hud.style.getPropertyValue('--hud-gap'));
+        return titleWidth<=room-3 && statsWidth+3<=(narrow?width:room-titleWidth);
+    };
+    for(const [gap,size,short] of [[narrow?10:18,13,false],[8,13,false],[6,12,false],[6,11,false],[6,11,true]]){
+        heading.textContent=short?'Node Connect':'EZi Node Connect';
+        hud.style.setProperty('--hud-gap',gap+'px');
+        hud.style.setProperty('--hud-size',size+'px');
+        if(fits())return;
+    }
+    hud.classList.add('nc-pairs');
+    const needed=Math.max(fields[0].offsetWidth,fields[2].offsetWidth)+Math.max(fields[1].offsetWidth,fields[3].offsetWidth)+(small?6:16);
+    const available=narrow?width:room-heading.offsetWidth;
+    if(needed>available)hud.style.fontSize=Math.max(9,Math.floor((small?11:12)*available/needed))+'px';
+}
+if(typeof ResizeObserver==='function'){
+    const observer=new ResizeObserver(fitHud);
+    observer.observe(head);
+}else window.addEventListener('resize',fitHud);
+if(document.fonts)document.fonts.ready.then(()=>{lastFit='';fitHud()});
+function refresh(){
+    network=trace(state);
+    const s=state,win=network.won;
+    for(const [id,val] of [['level',s.Level],['moves',s.Moves],['score',s.Score],['best',s.BestScore]])el(id).textContent=val;
+    fitHud();
+    next.textContent=win?'Next level \u2192':'Shuffle';
+    next.title=win?'Advance to level '+(s.Level+1):'Generate a new puzzle at the same level';
+    el('restart').hidden=win;
+    for(const node of [next,status,canvas])node.classList.toggle('nc-win',win);
+    status.textContent=win?'\u2713  Level '+s.Level+' complete!   +'+award(s)+' points':network.live+' / '+s.Cells.length+' active    Connect all nodes to the output.';
+    el('hint').textContent=win?'All '+s.Cells.length+' nodes connected in '+s.Moves+' moves.':links.tag.includes(1)?'Matching numbers turn together.':s.Goal.includes(16)?'Bridges cross without joining. Power both paths.':'Left click turns clockwise. Right click turns back.';
+    rebuild();draw();schedule();
+}
+let mint,blue,dark,white,halo;
+function repaint(){
+    mint=palette.active;blue=palette.idle;dark=palette.board;white=palette.text;halo=mint+'28';
+    if(opened&&state){rebuild();draw()}
+}
+function line(c,x,y,u,v,col,width){
+    c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
+}
+function dot(c,x,y,r,col){
+    c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+}
+function box(c,x,y,w,h,r,fill,border){
+    c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);
+    c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=border;c.lineWidth=1;c.stroke();
+}
+function tile(c,i,a){
+    const live=network.depth[i]>=0,col=live?mint:blue,r=pitch/2;
+    c.save();c.translate(...points[i]);c.rotate(a);
+    box(c,4-r,4-r,pitch-8,pitch-8,9,live?palette.live:palette.tile,live?palette.rim:palette.edge);
+    if(state.Cells[i]===16){
+        const across=network.depth[i+points.length]>=0?mint:blue;
+        line(c,-r,0,r,0,across,3.4);
+        line(c,0,-r,0,r,dark,8);
+        line(c,0,-r,0,r,col,3.6);
+        for(const y of [-5,5])line(c,-3,y,3,y,col,1.5);
+        c.restore();return;
+    }
+    for(let d=0;d<4;d++){
+        if(state.Cells[i]&(1<<d)){
+            if(live)line(c,0,0,0,-r,halo,10);
+            line(c,0,0,0,-r,col,live?3.8:3.4);dot(c,0,5-r,3,col);
+        }
+        c.rotate(Math.PI/2);
+    }
+    if(links.tag[i]){
+        c.rotate(-a);dot(c,0,0,9,dark);dot(c,0,0,7.7,palette.purple);
+        c.fillStyle=dark;c.font='bold 11px "Segoe UI",sans-serif';c.textAlign='center';c.textBaseline='middle';
+        c.fillText(String(links.tag[i]),0,0);c.restore();return;
+    }
+    const radius=Math.min(9,r*.29);
+    dot(c,0,0,radius+1.8,col);dot(c,0,0,radius-1.8,dark);dot(c,0,0,2.4,live?white:blue);c.restore();
+}
+function terminal(src){
+    const [x,y]=points[src?state.Start:state.End],left=src?4:494,col=src||network.won?mint:palette.purple;
+    line(bg,src?62:494,y,x+(src?-1:1)*pitch/2,y,col,3);
+    const cy=Math.max(22,Math.min(246,y));
+    box(bg,left,cy-21,58,42,8,src?palette.live:palette.output,col);
+    bg.fillStyle=col;bg.font='600 11px "Segoe UI",sans-serif';bg.textAlign='center';bg.textBaseline='middle';
+    if(src)bg.fillText(['Prompt','CLIP','Sampler','VAE','Model'][(state.Level-1)%5],left+29,cy);
+    else{bg.fillText('Image',left+29,cy-6);bg.fillText('Output',left+29,cy+7)}
+}
+function rebuild(){
+    bg.fillStyle=dark;bg.fillRect(0,0,556,268);
+    for(let x=8;x<556;x+=16)for(let y=8;y<268;y+=16)dot(bg,x,y,.85,palette.grid);
+    terminal(true);terminal(false);
+    points.forEach((p,i)=>{if(!angles[i])tile(bg,i,0)});
+}
+let frame=0,last=0,elapsed=0;
+function flow(a,b,t){
+    const u=t-3*Math.floor(t/3);
+    if(u>1)return;
+    const x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u;
+    dot(ctx,x,y,7,halo);dot(ctx,x,y,2.7,white);
+}
+function draw(){
+    const t=elapsed/420,ms=elapsed-winTime;
+    angles.forEach((v,i)=>{if(v&&elapsed-v.at>=150){angles[i]=null;tile(bg,i,0)}});
+    ctx.drawImage(layer,0,0,556,268);
+    angles.forEach((v,i)=>{if(v)tile(ctx,i,v.angle*(1-(elapsed-v.at)/150)**2)});
+    points.forEach((p,i)=>{
+        const j=i+points.length;
+        if(network.depth[j]>=0)flow(points[network.parent[j]],p,t-network.depth[j]);
+        if(network.depth[i]>=0)flow(i===state.Start?[62,p[1]]:points[network.parent[i]],p,t-network.depth[i]);
+    });
+    if(!network.won)return;
+    const end=points[state.End];
+    flow(end,[494,end[1]],t-network.depth[state.End]-1);
+    if(ms>=1400)return;
+    ctx.save();ctx.globalAlpha=ms<240?ms/240:((1400-ms)/1160)**2;
+    const grad=ctx.createLinearGradient(0,0,0,268);
+    grad.addColorStop(0,mint+'66');grad.addColorStop(.14,mint+'18');grad.addColorStop(.86,mint+'18');grad.addColorStop(1,mint+'66');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,556,268);
+    for(const [x,y] of points){
+        const power=1-Math.abs(x-((ms-100)*.62-80))/105;
+        if(power>0){ctx.globalAlpha=power;dot(ctx,x,y,pitch*.33,halo);dot(ctx,x,y,5,white)}
+    }
+    ctx.restore();
+}
+function stop(){if(frame)clearTimeout(frame);frame=0;last=0}
+function schedule(){
+    if(!opened||!state||document.hidden||frame||(!network.live&&!angles.some(Boolean)))return;
+    if(!last)last=performance.now();
+    frame=setTimeout(()=>{
+        frame=0;
+        const now=performance.now();elapsed+=Math.min(100,now-last);last=now;
+        draw();schedule();
+    },40);
+}
+function pick(e){
+    if(!state||network.won)return -1;
+    const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*556/b.width,y=(e.clientY-b.top)*268/b.height;
+    return points.findIndex(([u,v],i)=>state.Cells[i]<15&&Math.abs(u-x)<pitch/2&&Math.abs(v-y)<pitch/2);
+}
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onpointermove=e=>{
+    const i=pick(e);
+    canvas.style.cursor=i>=0?'pointer':'default';
+    if(!state)return;
+    const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*556/rect.width,y=(e.clientY-rect.top)*268/rect.height;
+    const j=points.findIndex(([u,v])=>Math.abs(u-x)<pitch/2&&Math.abs(v-y)<pitch/2);
+    const tip=links.tag[j]?'Linked pair '+links.tag[j]+' - both nodes turn together.':state.Cells[j]===16?'Bridge - horizontal and vertical paths are independent.':'';
+    if(canvas.title!==tip)canvas.title=tip;
+};
+canvas.onpointerdown=e=>{
+    if(!opened||!e.isPrimary||(e.button!==0&&e.button!==2))return;
+    e.preventDefault();
+    const i=pick(e);
+    if(i<0)return;
+    const dir=e.button===0?1:-1;
+    for(const id of [i,links.mate[i]]){
+        if(id<0)continue;
+        const prev=angles[id];
+        angles[id]={angle:(prev?prev.angle*(1-(elapsed-prev.at)/150)**2:0)-dir*Math.PI/2,at:elapsed};
+        state.Cells[id]=spin(state.Cells[id],dir);
+    }
+    state.Moves++;
+    if(trace(state).won){
+        state.Score+=award(state);state.BestScore=Math.max(state.Score,state.BestScore);
+        winTime=elapsed;canvas.style.cursor='default';
+    }
+    refresh();change();
+};
+el('new').onclick=()=>{
+    if(!state)return;
+    const fresh=generate(1,state);
+    fresh.Score=0;
+    setMap(fresh);change();
+};
+el('restart').onclick=()=>{
+    if(!state||network.won)return;
+    state.Cells=state.Initial.slice();state.Moves=0;setMap(state);change();
+};
+next.onclick=()=>{
+    if(!state)return;
+    setMap(generate(state.Level+(network.won?1:0),state));change();
+};
+function close(){
+    if(!opened)return;
+    opened=false;stop();save();mask.classList.remove('nc-on');
+
+}
+async function open(){
+    if(opened)return;
+    if(loading){opened=true;mask.classList.add('nc-on');return}
+    mask.classList.add('nc-on');
+    if(!el('close').hidden)el('close').focus();
+    opened=true;
+    repaint();
+    if(state){lastFit='';fitHud();schedule();return}
+    loading=true;
+    ctx=canvas.getContext('2d');layer=document.createElement('canvas');
+    layer.width=canvas.width;layer.height=canvas.height;bg=layer.getContext('2d');
+    for(const c of [ctx,bg]){c.scale(2,2);c.lineCap='round'}
+    let initial=null;
+    if(desktop){
+        try{
+            const saved=await storage.load();
+            if(saved!=null&&!valid(saved))throw Error();
+            initial=saved;
+        }catch(e){blocked=true;warn('Save unavailable. Playing in memory only.')}
+    }
+    loading=false;
+    setMap(initial||generate(1));
+    if(!initial&&desktop&&!blocked)change();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();save()}else schedule()});
+window.addEventListener('pagehide',()=>{stop();save()});
+window.addEventListener('pageshow',schedule);
+el('close').hidden=!desktop&&entries.size===1;
+el('close').onclick=()=>{finish();if(!desktop)choose()};
+mask.onclick=e=>{if(e.target===mask&&desktop)finish()};
+if(!desktop)warn('Standalone mode. Scores last for this session only. Open in EZi Desktop for saved progress.');
+return {open,close,repaint,root:mask};
+});
+if(entries.size>1){
+    for(const entry of entries.values()){
+        const button=document.createElement('button');
+        button.textContent=entry.title;
+        button.onclick=()=>play(entry);
+        list.appendChild(button);
+    }
+}
+if(desktop){
+    launch.hidden=false;
+    launch.style.removeProperty('display');
+    launch.onclick=e=>{e.stopPropagation();if(active||menu.classList.contains('active'))finish();else choose()};
+    document.getElementById('bar').addEventListener('click',e=>{
+        if((active||menu.classList.contains('active'))&&!launch.contains(e.target)&&!e.target.closest('#win-controls'))finish();
+    },true);
+    menu.onclick=e=>{if(e.target===menu)finish()};
+    window.addEventListener('keydown',e=>{
+        if((!active&&!menu.classList.contains('active'))||_eziModalOpen||_eziNoticeOpen)return;
+        if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();finish()}
+        if(e.key==='Tab'){
+            const buttons=[...(active?active.root:menu).querySelectorAll('button')].filter(b=>b.offsetWidth);
+            e.preventDefault();e.stopImmediatePropagation();
+            if(buttons.length)buttons[(buttons.indexOf(document.activeElement)+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus();
+        }
+    },true);
+    const overlay=document.getElementById('modal-overlay');
+    new MutationObserver(()=>{if((active||menu.classList.contains('active'))&&overlay.classList.contains('active'))finish()}).observe(overlay,{attributes:true,attributeFilter:['class']});
+}else choose();
+})();
+"""
+
+EZI_GAMES_BOOTSTRAP_JS = """
+/* ── EZi Games bootstrap (Windows v3.30.4 parity) ── */
+window.addEventListener('error', function(e) {
+    try { pywebview.api.js_log('JS error: ' + (e.message || '?') + ' @ ' + (e.filename || '?') + ':' + (e.lineno || '?')); } catch (err) {}
+});
+(function() {
+    if (document.getElementById('nc-launch')) return;
+    /* Shims for pieces of the Windows shell the game expects */
+    window.showingUI = true;
+    window._eziSetShellExpanded = function() {};
+    window._eziNoticeOpen = false;  /* game key handling checks this bare global */
+    window.closeAllDropdowns = function() {  /* hides Folders/Easy dropdowns in the EZi bar */
+        var b = document.getElementById('bar');
+        if (!b) return;
+        b.querySelectorAll('div').forEach(function(d) {
+            if (d.style.position === 'absolute') d.style.display = 'none';
+        });
+    };
+    if (!document.getElementById('modal-overlay')) {
+        var ov = document.createElement('div');
+        ov.id = 'modal-overlay';
+        ov.style.display = 'none';
+        document.body.appendChild(ov);
+    }
+    document.body.insertAdjacentHTML('beforeend', window.EZI_GAMES_HTML);
+    var bar = document.getElementById('bar');
+    if (bar) {
+        var launch = document.createElement('button');
+        launch.id = 'nc-launch';
+        launch.hidden = true;
+        launch.title = 'EZi Games';
+        launch.setAttribute('aria-label', 'EZi Games');
+        launch.innerHTML = '<svg width="19" height="16" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 2H17Q20 2 21 6L23 14C23 17 20 18 18 16L15 13H9L6 16C4 18 1 17 1 14L3 6Q4 2 7 2Z M5 8H11 M8 5V11"/><circle cx="15" cy="9" r="1"/><circle cx="18" cy="6" r="1"/></svg>';
+        bar.insertBefore(launch, bar.firstChild);
+    }
+    var sc = document.createElement('script');
+    sc.textContent = window.EZI_GAMES_JS;
+    document.body.appendChild(sc);
+    /* Apply the persisted showGames setting (Easy menu toggle) */
+    try {
+        pywebview.api.get_ui_settings().then(function(raw) {
+            var s = {};
+            try { s = JSON.parse(raw) || {}; } catch (e) {}
+            if (s.showGames === false) document.body.classList.add('ezi-no-games');
+        });
+    } catch (e) {}
+    try { pywebview.api.js_log('games bootstrap ran, bar=' + !!bar + ', fragment=' + !!document.getElementById('ezi-games')); } catch (e) {}
+})();
+"""
+
+
 def open_in_webview():
     """Open ComfyUI in a native pywebview window."""
     try:
@@ -3259,6 +3904,13 @@ def open_in_webview():
         def open_browser(self):
             """Called from JS when user presses Cmd+B / Ctrl+B."""
             webbrowser.open(comfyui_url())
+
+        def js_log(self, msg):
+            """Sink for JS-side diagnostics (bootstrap/game errors) — goes to stderr."""
+            try:
+                print(f"[EZi:js] {msg}", file=sys.stderr, flush=True)
+            except Exception:
+                pass
 
         def pick_and_upload(self, accept="*"):
             """Open native file picker and upload selected file to ComfyUI."""
@@ -3758,13 +4410,69 @@ def open_in_webview():
                 data = json.loads(settings_json)
                 if not isinstance(data, dict):
                     return json.dumps({"error": "not a dict"})
-                state = load_window_state()
-                state["ui_settings"] = data
-                with open(WINDOW_STATE_FILE, "w") as f:
-                    json.dump(state, f)
+                with _SETTINGS_LOCK:
+                    state = load_window_state()
+                    # Preserve game state: the JS side sends settings without it.
+                    old_ui = state.get("ui_settings")
+                    if "games" not in data and isinstance(old_ui, dict) and isinstance(old_ui.get("games"), dict):
+                        data["games"] = old_ui["games"]
+                    state["ui_settings"] = data
+                    with open(WINDOW_STATE_FILE, "w") as f:
+                        json.dump(state, f)
                 return json.dumps({"ok": True})
             except Exception as e:
                 return json.dumps({"error": str(e)})
+
+        def load_game_state(self, game_id):
+            """Return saved EZi game state for game_id (Windows v3.30.4 parity)."""
+            if not _game_id_ok(game_id):
+                return {"ok": False}
+            try:
+                with _SETTINGS_LOCK:
+                    ui = load_window_state().get("ui_settings", {})
+                    games = ui.get("games", {}) if isinstance(ui, dict) else {}
+                    state = games.get(game_id) if isinstance(games, dict) else None
+                    if state is not None and not isinstance(state, dict):
+                        return {"ok": False}
+                    return {"ok": True, "state": state}
+            except Exception:
+                return {"ok": False}
+
+        def save_game_state(self, game_id, payload):
+            """Save EZi game state with optimistic revision locking (Windows parity)."""
+            if not _game_id_ok(game_id):
+                return {"ok": False}
+            import uuid
+            if not isinstance(payload, str) or len(payload) > 1048576:
+                return {"ok": False}
+            try:
+                state = json.loads(payload)
+                if not isinstance(state, dict):
+                    return {"ok": False}
+                with _SETTINGS_LOCK:
+                    win_state = load_window_state()
+                    ui = win_state.get("ui_settings")
+                    if not isinstance(ui, dict):
+                        ui = {}
+                    games = ui.get("games")
+                    if not isinstance(games, dict):
+                        games = {}
+                    previous = games.get(game_id)
+                    if not isinstance(previous, dict):
+                        previous = {}
+                    if previous.get("Revision") != state.get("Revision"):
+                        return {"ok": False, "conflict": True}
+                    state["Revision"] = uuid.uuid4().hex
+                    games[game_id] = state
+                    ui["games"] = games
+                    win_state["ui_settings"] = ui
+                    tmp = WINDOW_STATE_FILE + ".tmp"
+                    with open(tmp, "w") as f:
+                        json.dump(win_state, f)
+                    os.replace(tmp, WINDOW_STATE_FILE)
+                    return {"ok": True, "revision": state["Revision"]}
+            except Exception:
+                return {"ok": False}
 
         def get_system_lang(self):
             """Return detected system language code for AI links."""
@@ -4487,7 +5195,15 @@ def open_in_webview():
         try:
             window.evaluate_js(f"const EZI_VERSION={repr(EZI_VERSION)};\n" + INJECTED_JS)
         except Exception:
-            pass
+            _log_error('on_loaded/injected_js')
+        try:
+            window.evaluate_js(
+                "window.EZI_GAMES_HTML=" + json.dumps(EZI_GAMES_HTML) + ";\n"
+                "window.EZI_GAMES_JS=" + json.dumps(EZI_GAMES_JS) + ";\n"
+                + EZI_GAMES_BOOTSTRAP_JS
+            )
+        except Exception:
+            _log_error('on_loaded/games_bootstrap')
         try:
             api._restore_storage_from_disk()
         except Exception:
