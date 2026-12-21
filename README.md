@@ -77,6 +77,7 @@ with its own Python, ready-to-use nodes and **EZi Desktop**.
 - **Models Folders** - link several existing models folders
 - **Custom Input, Output & User folders**
 - **Launch options** - switches for VRAM mode, Dynamic VRAM, preview and network, plus a startup arguments editor with a list of all options
+- **Several installations** - each one gets its own Desktop shortcut, and if the port is taken, ComfyUI starts on the next free port
 - **ComfyUI-Manager** - New/Legacy UI, security level, pip and Git URL installs
 - **Pinned Packages Manager** - freeze versions such as `numpy==1.26.4`
 - **Package Cache** - keep or clean UV/PIP cache
@@ -243,8 +244,16 @@ Save a **snapshot** before big changes and restore it with one click.
 <details>
 <summary><b>"ComfyUI is already running"</b></summary>
 
-- ComfyUI is already open on the same port (8188 by default)
-- Close the other ComfyUI window and try again
+- ComfyUI from this folder is already running (on any port)
+- Close it and try again
+
+</details>
+
+<details>
+<summary><b>"Port 8188 is used by ..."</b></summary>
+
+- The port is used by another ComfyUI or another program
+- Close it, or turn on **If the port is taken, use the next free port** in **EZi Desktop > Easy menu > Launch**
 
 </details>
 
@@ -260,7 +269,8 @@ Save a **snapshot** before big changes and restore it with one click.
 ## 🧹 Uninstall
 
 Delete the `ComfyUI-Easy-Install` folder  
-and the **ComfyUI-EZi Launcher** shortcut from the Desktop.
+and its **ComfyUI-EZi Launcher** shortcut from the Desktop  
+(with several installations, the shortcut name ends with the folder name).
 
 ---
 
