@@ -80,6 +80,7 @@
 - **モデルフォルダー** - 既存の複数のモデルフォルダーを連携
 - **Input、Output、User フォルダーの変更**
 - **Launch** - VRAM モード、Dynamic VRAM、プレビュー、ネットワークのスイッチと、すべてのオプションを一覧できる起動引数エディター
+- **複数のインストール** - それぞれに専用のデスクトップショートカットが作成され、ポートが使用中の場合は次の空きポートで ComfyUI が起動します
 - **ComfyUI-Manager** - 新旧 UI の切り替え、セキュリティレベルの設定、pip や Git URL からのインストール
 - **パッケージ管理** - バージョンを固定（例） `numpy==1.26.4`
 - **パッケージキャッシュ** - UV/PIP キャッシュの保持または削除
@@ -251,8 +252,16 @@
 <details>
 <summary><b>"ComfyUI is already running"</b></summary>
 
-- 「ComfyUI is already running」は同じポート（既定 8188）が使用中です。
-- もう一方のウィンドウを閉じて再試行します。
+- 「ComfyUI is already running」は、このフォルダーの ComfyUI がすでに実行中です（ポートは問いません）。
+- それを閉じて再試行します。
+
+</details>
+
+<details>
+<summary><b>"Port 8188 is used by ..."</b></summary>
+
+- ポートが別の ComfyUI または別のプログラムで使用されています。
+- それを閉じるか、**EZi Desktop > Easy menu > Launch** で **If the port is taken, use the next free port** をオンにします。
 
 </details>
 
@@ -269,7 +278,7 @@
 
 ## 🧹 アンインストール
 
-`ComfyUI-Easy-Install` フォルダーとデスクトップの **ComfyUI-EZi Launcher** ショートカットを削除します。
+`ComfyUI-Easy-Install` フォルダーと、そのデスクトップの **ComfyUI-EZi Launcher** ショートカットを削除します（複数インストールしている場合、ショートカット名の末尾にフォルダー名が付きます）。
 
 ---
 

@@ -80,6 +80,7 @@
 - **Carpetas de modelos** - Vincular varias carpetas existentes
 - **Carpetas Input, Output y User personalizadas**
 - **Launch** - Interruptores para modo de VRAM, VRAM dinámica, vista previa y red, además de un editor de argumentos de inicio con todas las opciones
+- **Varias instalaciones** - cada una tiene su propio acceso directo en el escritorio y, si el puerto está ocupado, ComfyUI se inicia en el siguiente puerto libre
 - **ComfyUI-Manager** - Interfaz nueva o clásica, nivel de seguridad e instalaciones por pip o URL de Git
 - **Gestor de versiones fijas** - Fija versiones como `numpy==1.26.4`
 - **Caché de paquetes** - Conserva o vacía la caché de UV/PIP
@@ -252,8 +253,16 @@ Actualiza ComfyUI, los nodos y EZi desde el lanzador. Antes de hacer cambios imp
 <details>
 <summary><b>"ComfyUI is already running"</b></summary>
 
-- “ComfyUI is already running” indica que el puerto (8188 por defecto) está ocupado.
-- Cierra la otra ventana de ComfyUI y vuelve a intentarlo.
+- “ComfyUI is already running” indica que el ComfyUI de esta carpeta ya se está ejecutando (en cualquier puerto).
+- Ciérralo y vuelve a intentarlo.
+
+</details>
+
+<details>
+<summary><b>"Port 8188 is used by ..."</b></summary>
+
+- El puerto lo usa otro ComfyUI u otro programa.
+- Ciérralo o activa **If the port is taken, use the next free port** en **EZi Desktop > Easy menu > Launch**.
 
 </details>
 
@@ -270,7 +279,7 @@ Actualiza ComfyUI, los nodos y EZi desde el lanzador. Antes de hacer cambios imp
 
 ## 🧹 Desinstalación
 
-Elimina la carpeta `ComfyUI-Easy-Install` y el acceso directo **ComfyUI-EZi Launcher** del escritorio.
+Elimina la carpeta `ComfyUI-Easy-Install` y su acceso directo **ComfyUI-EZi Launcher** del escritorio (con varias instalaciones, el nombre del acceso directo termina con el nombre de la carpeta).
 
 ---
 

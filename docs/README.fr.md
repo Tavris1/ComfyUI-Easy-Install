@@ -80,6 +80,7 @@
 - **Dossiers de modèles** - Relier plusieurs dossiers existants
 - **Dossiers Input, Output et User personnalisés**
 - **Launch** - Interrupteurs pour le mode VRAM, la VRAM dynamique, l’aperçu et le réseau, plus un éditeur d’arguments de démarrage avec toutes les options
+- **Plusieurs installations** - chacune a son propre raccourci sur le Bureau et, si le port est occupé, ComfyUI démarre sur le port libre suivant
 - **ComfyUI-Manager** - Interface nouvelle ou classique, niveau de sécurité, installation via pip ou URL Git
 - **Gestion des versions figées** - Figer des versions comme `numpy==1.26.4`
 - **Cache des paquets** - Conserver ou vider le cache UV/PIP
@@ -252,8 +253,16 @@ Mettez à jour ComfyUI, les nœuds et EZi depuis le lanceur. Avant un changement
 <details>
 <summary><b>"ComfyUI is already running"</b></summary>
 
-- « ComfyUI is already running » indique que le port (8188 par défaut) est occupé.
-- Fermez l’autre fenêtre ComfyUI et réessayez.
+- « ComfyUI is already running » indique que le ComfyUI de ce dossier est déjà lancé (sur n’importe quel port).
+- Fermez-le et réessayez.
+
+</details>
+
+<details>
+<summary><b>"Port 8188 is used by ..."</b></summary>
+
+- Le port est utilisé par un autre ComfyUI ou un autre programme.
+- Fermez-le ou activez **If the port is taken, use the next free port** dans **EZi Desktop > Easy menu > Launch**.
 
 </details>
 
@@ -270,7 +279,7 @@ Mettez à jour ComfyUI, les nœuds et EZi depuis le lanceur. Avant un changement
 
 ## 🧹 Désinstallation
 
-Supprimez le dossier `ComfyUI-Easy-Install` et le raccourci **ComfyUI-EZi Launcher** du Bureau.
+Supprimez le dossier `ComfyUI-Easy-Install` et son raccourci **ComfyUI-EZi Launcher** du Bureau (avec plusieurs installations, le nom du raccourci se termine par le nom du dossier).
 
 ---
 

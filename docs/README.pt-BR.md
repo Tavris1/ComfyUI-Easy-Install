@@ -80,6 +80,7 @@
 - **Pastas de modelos** - Vincule várias pastas existentes
 - **Pastas Input, Output e User personalizadas**
 - **Launch** - Chaves para modo de VRAM, VRAM dinâmica, pré-visualização e rede, além de um editor de argumentos de inicialização com todas as opções
+- **Várias instalações** - cada uma tem seu próprio atalho na área de trabalho e, se a porta estiver em uso, o ComfyUI inicia na próxima porta livre
 - **ComfyUI-Manager** - Interface nova ou antiga, nível de segurança e instalações via pip ou URL do Git
 - **Gerenciador de versões fixas** - Fixe versões como `numpy==1.26.4`
 - **Cache de pacotes** - Mantenha ou limpe o cache UV/PIP
@@ -253,8 +254,16 @@ Atualize o ComfyUI, os nós e o EZi pelo inicializador. Salve um snapshot antes 
 <details>
 <summary><b>"ComfyUI is already running"</b></summary>
 
-- “ComfyUI is already running” indica que a porta (8188 por padrão) está em uso.
-- Feche a outra janela do ComfyUI e tente novamente.
+- “ComfyUI is already running” indica que o ComfyUI desta pasta já está em execução (em qualquer porta).
+- Feche-o e tente novamente.
+
+</details>
+
+<details>
+<summary><b>"Port 8188 is used by ..."</b></summary>
+
+- A porta está sendo usada por outro ComfyUI ou outro programa.
+- Feche-o ou ative **If the port is taken, use the next free port** em **EZi Desktop > Easy menu > Launch**.
 
 </details>
 
@@ -271,7 +280,7 @@ Atualize o ComfyUI, os nós e o EZi pelo inicializador. Salve um snapshot antes 
 
 ## 🧹 Desinstalação
 
-Exclua a pasta `ComfyUI-Easy-Install` e o atalho **ComfyUI-EZi Launcher** da área de trabalho.
+Exclua a pasta `ComfyUI-Easy-Install` e o atalho **ComfyUI-EZi Launcher** correspondente da área de trabalho (com várias instalações, o nome do atalho termina com o nome da pasta).
 
 ---
 

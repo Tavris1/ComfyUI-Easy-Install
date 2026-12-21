@@ -80,6 +80,7 @@
 - **Modellordner** - Mehrere vorhandene Ordner verknüpfen
 - **Eigene Input-, Output- und User-Ordner**
 - **Launch** - Schalter für VRAM-Modus, Dynamic VRAM, Vorschau und Netzwerk sowie ein Editor für Startargumente mit allen Optionen
+- **Mehrere Installationen** - jede erhält ihre eigene Desktopverknüpfung, und ist der Port belegt, startet ComfyUI auf dem nächsten freien Port
 - **ComfyUI-Manager** - Neue oder klassische Oberfläche, Sicherheitsstufe, Installation per pip oder Git-URL
 - **Paketversionen fixieren** - Versionen festschreiben, etwa `numpy==1.26.4`
 - **Paketcache** - UV/PIP-Cache behalten oder leeren
@@ -252,8 +253,16 @@ Aktualisiere ComfyUI, Nodes und EZi über den Launcher. Speichere vor größeren
 <details>
 <summary><b>"ComfyUI is already running"</b></summary>
 
-- Bei „ComfyUI is already running“ ist der Port (standardmäßig 8188) bereits belegt.
-- Schließe das andere ComfyUI-Fenster und versuche es erneut.
+- Bei „ComfyUI is already running“ läuft ComfyUI aus diesem Ordner bereits (auf einem beliebigen Port).
+- Schließe es und versuche es erneut.
+
+</details>
+
+<details>
+<summary><b>"Port 8188 is used by ..."</b></summary>
+
+- Der Port wird von einem anderen ComfyUI oder einem anderen Programm verwendet.
+- Schließe es oder aktiviere **If the port is taken, use the next free port** unter **EZi Desktop > Easy menu > Launch**.
 
 </details>
 
@@ -270,7 +279,7 @@ Aktualisiere ComfyUI, Nodes und EZi über den Launcher. Speichere vor größeren
 
 ## 🧹 Deinstallation
 
-Lösche den Ordner `ComfyUI-Easy-Install` und die Desktopverknüpfung **ComfyUI-EZi Launcher**.
+Lösche den Ordner `ComfyUI-Easy-Install` und seine Desktopverknüpfung **ComfyUI-EZi Launcher** (bei mehreren Installationen endet ihr Name mit dem Ordnernamen).
 
 ---
 

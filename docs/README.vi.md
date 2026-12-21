@@ -80,6 +80,7 @@
 - **Thư mục mô hình** - Liên kết nhiều thư mục mô hình có sẵn
 - **Tùy chỉnh thư mục Input, Output và User**
 - **Launch** - Công tắc cho chế độ VRAM, VRAM động, xem trước và mạng, cùng trình chỉnh sửa tham số khởi động liệt kê mọi tùy chọn
+- **Nhiều bản cài đặt** - mỗi bản có lối tắt riêng trên màn hình nền, và nếu cổng đang bận, ComfyUI sẽ khởi động trên cổng trống tiếp theo
 - **ComfyUI-Manager** - Giao diện mới hoặc cũ, mức bảo mật, cài qua pip hoặc URL Git
 - **Quản lý phiên bản gói** - Cố định phiên bản, ví dụ `numpy==1.26.4`
 - **Bộ nhớ đệm của gói** - Giữ hoặc xóa bộ nhớ đệm UV/PIP
@@ -252,8 +253,16 @@ Cập nhật ComfyUI, các nút và EZi từ trình khởi chạy. Lưu bản ch
 <details>
 <summary><b>"ComfyUI is already running"</b></summary>
 
-- “ComfyUI is already running” cho biết cổng (mặc định 8188) đang được dùng.
-- Đóng cửa sổ ComfyUI còn lại rồi thử lại.
+- “ComfyUI is already running” cho biết ComfyUI từ thư mục này đã đang chạy (trên bất kỳ cổng nào).
+- Hãy đóng nó rồi thử lại.
+
+</details>
+
+<details>
+<summary><b>"Port 8188 is used by ..."</b></summary>
+
+- Cổng đang được một ComfyUI khác hoặc chương trình khác sử dụng.
+- Đóng chương trình đó hoặc bật **If the port is taken, use the next free port** trong **EZi Desktop > Easy menu > Launch**.
 
 </details>
 
@@ -270,7 +279,7 @@ Cập nhật ComfyUI, các nút và EZi từ trình khởi chạy. Lưu bản ch
 
 ## 🧹 Gỡ cài đặt
 
-Xóa thư mục `ComfyUI-Easy-Install` và lối tắt **ComfyUI-EZi Launcher** trên màn hình nền.
+Xóa thư mục `ComfyUI-Easy-Install` và lối tắt **ComfyUI-EZi Launcher** tương ứng trên màn hình nền (khi có nhiều bản cài đặt, tên lối tắt kết thúc bằng tên thư mục).
 
 ---
 

@@ -80,6 +80,7 @@
 - **Model klasörleri** - Birden fazla mevcut klasörü bağlayın
 - **Özel Input, Output ve User klasörleri**
 - **Launch** - VRAM modu, Dynamic VRAM, önizleme ve ağ anahtarları ile tüm seçenekleri listeleyen başlatma parametreleri düzenleyicisi
+- **Birden fazla kurulum** - her kurulumun kendi masaüstü kısayolu olur ve port kullanımdaysa ComfyUI bir sonraki boş portta başlar
 - **ComfyUI-Manager** - Yeni veya eski arayüz, güvenlik düzeyi, pip ve Git URL’siyle kurulum
 - **Paket sürümlerini sabitleme** - Örnek sabit sürüm: `numpy==1.26.4`
 - **Paket önbelleği** - UV/PIP önbelleğini koruyun veya temizleyin
@@ -252,8 +253,16 @@ ComfyUI, düğümler ve EZi’yi başlatıcıdan güncelleyin. Büyük değişik
 <details>
 <summary><b>"ComfyUI is already running"</b></summary>
 
-- “ComfyUI is already running” aynı bağlantı noktasının (varsayılan 8188) kullanımda olduğunu gösterir.
-- Diğer ComfyUI penceresini kapatıp tekrar deneyin.
+- “ComfyUI is already running” bu klasördeki ComfyUI'nin zaten çalıştığını gösterir (hangi portta olursa olsun).
+- Onu kapatıp tekrar deneyin.
+
+</details>
+
+<details>
+<summary><b>"Port 8188 is used by ..."</b></summary>
+
+- Port başka bir ComfyUI veya başka bir program tarafından kullanılıyor.
+- Onu kapatın ya da **EZi Desktop > Easy menu > Launch** içinde **If the port is taken, use the next free port** seçeneğini açın.
 
 </details>
 
@@ -270,7 +279,7 @@ ComfyUI, düğümler ve EZi’yi başlatıcıdan güncelleyin. Büyük değişik
 
 ## 🧹 Kaldırma
 
-`ComfyUI-Easy-Install` klasörünü ve masaüstündeki **ComfyUI-EZi Launcher** kısayolunu silin.
+`ComfyUI-Easy-Install` klasörünü ve ona ait masaüstündeki **ComfyUI-EZi Launcher** kısayolunu silin (birden fazla kurulumda kısayol adı klasör adıyla biter).
 
 ---
 

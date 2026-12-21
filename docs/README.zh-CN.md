@@ -80,6 +80,7 @@
 - **模型目录** - 关联多个已有的模型文件夹
 - **自定义 Input、Output 和 User 目录**
 - **Launch** - 显存模式、动态显存、预览和网络开关，以及列出所有选项的启动参数编辑器
+- **多个安装** - 每个安装都有自己的桌面快捷方式；如果端口被占用，ComfyUI 会使用下一个空闲端口启动
 - **ComfyUI-Manager** - 切换新旧界面、设置安全级别、通过 pip 或 Git URL 安装
 - **软件包版本管理** - 固定版本，例如 `numpy==1.26.4`
 - **软件包缓存** - 保留或清理 UV/PIP 缓存
@@ -252,8 +253,16 @@
 <details>
 <summary><b>"ComfyUI is already running"</b></summary>
 
-- “ComfyUI is already running” 表示端口（默认 8188）已被占用。
-- 关闭另一个 ComfyUI 窗口后重试。
+- “ComfyUI is already running” 表示此文件夹中的 ComfyUI 已在运行（无论在哪个端口）。
+- 关闭它后重试。
+
+</details>
+
+<details>
+<summary><b>"Port 8188 is used by ..."</b></summary>
+
+- 该端口被另一个 ComfyUI 或其他程序占用。
+- 关闭它，或在 **EZi Desktop > Easy menu > Launch** 中开启 **If the port is taken, use the next free port**。
 
 </details>
 
@@ -270,7 +279,7 @@
 
 ## 🧹 卸载
 
-删除 `ComfyUI-Easy-Install` 文件夹及桌面上的 **ComfyUI-EZi Launcher** 快捷方式。
+删除 `ComfyUI-Easy-Install` 文件夹及其桌面上的 **ComfyUI-EZi Launcher** 快捷方式（安装多个时，快捷方式名称末尾带有文件夹名）。
 
 ---
 

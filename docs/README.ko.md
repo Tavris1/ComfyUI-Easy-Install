@@ -80,6 +80,7 @@
 - **모델 폴더** - 기존 모델 폴더 여러 개 연결
 - **Input, Output, User 폴더 사용자 지정**
 - **Launch** - VRAM 모드, Dynamic VRAM, 미리보기, 네트워크 스위치와 모든 옵션을 확인할 수 있는 시작 인수 편집기
+- **여러 설치** - 설치마다 별도의 바탕 화면 바로 가기가 만들어지고, 포트가 사용 중이면 ComfyUI가 다음 빈 포트에서 시작됩니다
 - **ComfyUI-Manager** - 새 UI 또는 기존 UI 선택, 보안 수준 설정, pip 및 Git URL로 설치
 - **패키지 버전 관리** - 버전 고정 예시: `numpy==1.26.4`
 - **패키지 캐시** - UV/PIP 캐시 유지 또는 정리
@@ -251,8 +252,16 @@
 <details>
 <summary><b>"ComfyUI is already running"</b></summary>
 
-- “ComfyUI is already running”은 같은 포트(기본값 8188)가 사용 중이라는 뜻입니다.
-- 다른 ComfyUI 창을 닫고 다시 시도하세요.
+- “ComfyUI is already running”은 이 폴더의 ComfyUI가 이미 실행 중이라는 뜻입니다(포트와 관계없음).
+- 해당 ComfyUI를 닫고 다시 시도하세요.
+
+</details>
+
+<details>
+<summary><b>"Port 8188 is used by ..."</b></summary>
+
+- 다른 ComfyUI 또는 다른 프로그램이 포트를 사용 중입니다.
+- 그 프로그램을 닫거나 **EZi Desktop > Easy menu > Launch**에서 **If the port is taken, use the next free port**를 켜세요.
 
 </details>
 
@@ -269,7 +278,7 @@
 
 ## 🧹 제거
 
-`ComfyUI-Easy-Install` 폴더와 바탕 화면의 **ComfyUI-EZi Launcher** 바로 가기를 삭제하세요.
+`ComfyUI-Easy-Install` 폴더와 해당 설치의 바탕 화면 **ComfyUI-EZi Launcher** 바로 가기를 삭제하세요(여러 개를 설치한 경우 바로 가기 이름 끝에 폴더 이름이 붙습니다).
 
 ---
 
