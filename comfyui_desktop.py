@@ -29,7 +29,7 @@ import traceback
 import locale
 import re
 
-EZI_VERSION = "3.30.4"
+EZI_VERSION = "3.30.5"
 
 EZI_AURORA_PALETTE_ID = "ezi_aurora"
 EZI_AURORA_PALETTE_VERSION = 1

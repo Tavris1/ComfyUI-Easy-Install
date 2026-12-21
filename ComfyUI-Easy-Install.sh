@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Title ComfyUI-Easy-Install  NEXT by ivo 3.30.4
+# Title ComfyUI-Easy-Install  NEXT by ivo 3.30.5
 # Pixaroma Community Edition
 # macOS and Linux conversion by VenimK
 
