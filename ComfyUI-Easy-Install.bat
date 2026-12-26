@@ -1,5 +1,5 @@
 @echo off&&cd /D "%~dp0"
-set "CEI_Title=ComfyUI-Easy-Install by ivo v3.30.6"
+set "CEI_Title=ComfyUI-Easy-Install by ivo v3.30.7"
 Title %CEI_Title%
 :: Pixaroma Community Edition ::
 
@@ -223,7 +223,10 @@ if errorlevel 1 call :err
 echo.
 
 :: Install Pixaroma's Related Nodes ::
+set "NODE_TRIES=3"
 call :get_node https://github.com/Comfy-Org/ComfyUI-Manager					comfyui-manager
+set "NODE_TRIES=1"
+if not exist ".\ComfyUI\custom_nodes\comfyui-manager\__init__.py" call :manager_zip
 call :get_node https://github.com/yolain/ComfyUI-Easy-Use					ComfyUI-Easy-Use
 call :get_node https://github.com/Fannovel16/comfyui_controlnet_aux			comfyui_controlnet_aux
 call :get_node https://github.com/rgthree/rgthree-comfy						rgthree-comfy
@@ -512,6 +515,11 @@ if not exist "ComfyUI\requirements.txt" (
 	goto :eof
 )
 
+set "COMFY_TAG="
+for /f "delims=" %%T in ('git.exe -c "safe.directory=*" -C ComfyUI tag --list "v[0-9]*" "--sort=-version:refname"') do if not defined COMFY_TAG set "COMFY_TAG=%%T"
+if defined COMFY_TAG git.exe -c "safe.directory=*" -c advice.detachedHead=false -C ComfyUI checkout -q "tags/%COMFY_TAG%"
+if defined COMFY_TAG if not errorlevel 1 echo %green%Using stable version%yellow% %COMFY_TAG%%reset%
+
 call :step 1 "Python 3.12"
 md python_embeded&&cd python_embeded
 
@@ -675,7 +683,16 @@ if "%CURRENT_CUDA%"=="12.8" (
 ) else (
 	.\python.exe -I -m pip install torch==2.11.0 torchvision==0.26.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu130 %PIPargs%
 )
-if errorlevel 1 call :err
+if errorlevel 1 (
+	echo.
+	echo %red%Failed to install PyTorch%reset%
+	echo Check the messages above and your internet connection.
+	echo Delete the %yellow%ComfyUI-Easy-Install%reset% folder and run this installer again
+	call :fatal "Could not install PyTorch" "ComfyUI cannot start without it. Check your internet connection and free disk space. Then delete the ComfyUI-Easy-Install folder and run the installer again."
+	echo Press any key to Exit...&Pause>nul
+	set "FATAL=1"
+	goto :eof
+)
 
 call :step 1 "ComfyUI requirements"
 .\python.exe -I -m uv pip install pygit2 %UVargs%
@@ -683,7 +700,16 @@ if errorlevel 1 call :err
 cd ..\ComfyUI
 
 ..\python_embeded\python.exe -I -m uv pip install -r requirements.txt %UVargs%
-if errorlevel 1 call :err
+if errorlevel 1 (
+	echo.
+	echo %red%Failed to install the ComfyUI requirements%reset%
+	echo Check the messages above and your internet connection.
+	echo Delete the %yellow%ComfyUI-Easy-Install%reset% folder and run this installer again
+	call :fatal "Could not install the ComfyUI requirements" "ComfyUI cannot start without it. Check your internet connection and free disk space. Then delete the ComfyUI-Easy-Install folder and run the installer again."
+	echo Press any key to Exit...&Pause>nul
+	set "FATAL=1"
+	goto :eof
+)
 cd ..\
 echo.
 goto :eof
@@ -692,11 +718,15 @@ goto :eof
 set "git_url=%~1"
 set "git_folder=%~2"
 call :step %CEI_NODE_STAGE% "%git_folder%"
+set "NODE_TRY=0"
 
+:get_node_try
+set /a NODE_TRY+=1
 git.exe -c credential.interactive=never ls-remote --exit-code "%git_url%" HEAD >nul 2>&1
 if errorlevel 1 (
+    if %NODE_TRY% LSS %NODE_TRIES% goto :get_node_wait
     echo %yellow%[SKIPPED]%reset% %git_folder% - repository not reachable, skipping.
-    call :warn "%git_folder% - repository not reachable, skipped"
+    if /i not "%git_folder%"=="comfyui-manager" call :warn "%git_folder% - repository not reachable, skipped"
     echo.
     goto :eof
 )
@@ -706,8 +736,9 @@ echo.
 
 git.exe -c credential.interactive=never clone "%git_url%" "ComfyUI/custom_nodes/%git_folder%"
 if errorlevel 1 (
+    if %NODE_TRY% LSS %NODE_TRIES% goto :get_node_wait
     echo %yellow%[SKIPPED]%reset% %git_folder% could not be downloaded, skipping.
-    call :warn "%git_folder% - could not be downloaded, skipped"
+    if /i not "%git_folder%"=="comfyui-manager" call :warn "%git_folder% - could not be downloaded, skipped"
     echo.
     goto :eof
 )
@@ -732,6 +763,34 @@ endlocal
 
 echo.
 goto :eof
+
+:manager_zip
+echo %yellow%Git download failed, trying the zip file...%reset%
+if exist ".\ComfyUI\custom_nodes\comfyui-manager\" rmdir /s /q ".\ComfyUI\custom_nodes\comfyui-manager"
+if exist ".\CM_tmp\" rmdir /s /q ".\CM_tmp"
+md ".\CM_tmp"
+curl.exe -fL %CURLprogress% --ssl-no-revoke --retry 5 --retry-delay 2 -o ".\CM_tmp\cm.zip" "https://github.com/Comfy-Org/ComfyUI-Manager/archive/refs/heads/main.zip"
+if exist ".\CM_tmp\cm.zip" tar.exe -xmf ".\CM_tmp\cm.zip" -C ".\CM_tmp"
+if exist ".\CM_tmp\ComfyUI-Manager-main\__init__.py" move ".\CM_tmp\ComfyUI-Manager-main" ".\ComfyUI\custom_nodes\comfyui-manager" >nul
+rmdir /s /q ".\CM_tmp"
+if not exist ".\ComfyUI\custom_nodes\comfyui-manager\__init__.py" goto :manager_failed
+type nul > ".\ComfyUI\custom_nodes\comfyui-manager\.cei_zip"
+.\python_embeded\python.exe -I -m uv pip install -r ".\ComfyUI\custom_nodes\comfyui-manager\requirements.txt" %UVargs%
+if errorlevel 1 call :err
+echo.
+goto :eof
+
+:manager_failed
+echo %red%ComfyUI-Manager could not be downloaded%reset%
+call :warn "ComfyUI-Manager could not be downloaded. Turn on the built-in one: EZi Desktop - Easy menu - Manager - Interface - Legacy UI"
+echo.
+goto :eof
+
+:get_node_wait
+echo %yellow%%git_folder% could not be downloaded, trying again...%reset%
+if exist ".\ComfyUI\custom_nodes\%git_folder%\" rmdir /s /q ".\ComfyUI\custom_nodes\%git_folder%"
+ping -n 6 127.0.0.1 >nul
+goto :get_node_try
 
 :NVIDIA_DRIVER_CHECK
 set "NV_MIN=580"
