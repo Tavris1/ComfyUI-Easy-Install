@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Title ComfyUI-Easy-Install  NEXT by ivo 3.30.6
+# Title ComfyUI-Easy-Install  NEXT by ivo 3.30.7
 # Pixaroma Community Edition
 # macOS and Linux conversion by VenimK
 
@@ -202,6 +202,15 @@ install_comfyui() {
         echo -e "${RED}ComfyUI clone appears incomplete (requirements.txt missing).${RESET}"
         echo -e "${YELLOW}Please remove the ComfyUI directory and try again.${RESET}"
         exit 1
+    fi
+
+    # Port of Windows v3.30.7: check out the newest stable release tag
+    # instead of sitting on the default branch.
+    COMFY_TAG=$(git -C ComfyUI tag --list "v[0-9]*" --sort=-version:refname 2>/dev/null | head -n1)
+    if [ -n "$COMFY_TAG" ]; then
+        if git -C ComfyUI checkout -q "tags/${COMFY_TAG}" 2>/dev/null; then
+            echo -e "${GREEN}Using stable version${YELLOW} ${COMFY_TAG}${RESET}"
+        fi
     fi
 
     # Set Python version and directories
@@ -690,12 +699,16 @@ EOL
     if [ -f "requirements.txt" ]; then
         grep -viE "^(torch|torchvision|torchaudio)([<>=!~]|$)" requirements.txt > /tmp/comfyui_req_filtered.txt 2>/dev/null || true
         if [ -s "/tmp/comfyui_req_filtered.txt" ]; then
-            uv pip install -r /tmp/comfyui_req_filtered.txt $UV_ARGS
+            if ! uv pip install -r /tmp/comfyui_req_filtered.txt $UV_ARGS; then
+                REQ_ERR=1
+            fi
         fi
         rm -f /tmp/comfyui_req_filtered.txt
     else
         echo -e "${YELLOW}requirements.txt not found, installing essential packages...${RESET}"
-        uv pip install $UV_ARGS sqlalchemy alembic aiohttp pillow numpy opencv-python-headless sounddevice
+        if ! uv pip install $UV_ARGS sqlalchemy alembic aiohttp pillow numpy opencv-python-headless sounddevice; then
+            REQ_ERR=1
+        fi
     fi
     # Install manager requirements if available (also filter torch to be safe)
     if [ -f "custom_nodes/comfyui-manager/requirements.txt" ] || [ -f "manager_requirements.txt" ]; then
@@ -703,16 +716,27 @@ EOL
         if [ -f "manager_requirements.txt" ]; then
             grep -viE "^(torch|torchvision|torchaudio)([<>=!~]|$)" manager_requirements.txt > /tmp/manager_req_filtered.txt 2>/dev/null || true
             if [ -s "/tmp/manager_req_filtered.txt" ]; then
-                uv pip install -r /tmp/manager_req_filtered.txt $UV_ARGS
+                if ! uv pip install -r /tmp/manager_req_filtered.txt $UV_ARGS; then
+                    REQ_ERR=1
+                fi
             fi
             rm -f /tmp/manager_req_filtered.txt
         elif [ -f "custom_nodes/comfyui-manager/requirements.txt" ]; then
             grep -viE "^(torch|torchvision|torchaudio)([<>=!~]|$)" custom_nodes/comfyui-manager/requirements.txt > /tmp/manager_req_filtered.txt 2>/dev/null || true
             if [ -s "/tmp/manager_req_filtered.txt" ]; then
-                uv pip install -r /tmp/manager_req_filtered.txt $UV_ARGS
+                if ! uv pip install -r /tmp/manager_req_filtered.txt $UV_ARGS; then
+                    REQ_ERR=1
+                fi
             fi
             rm -f /tmp/manager_req_filtered.txt
         fi
+    fi
+    # Port of Windows v3.30.7: surface requirement install failures instead of
+    # silently continuing with a broken environment.
+    if [ "${REQ_ERR:-0}" = "1" ]; then
+        echo -e "${RED}::::::::::::::: ComfyUI requirements installation FAILED :::::::::::::::${RESET}"
+        echo -e "${YELLOW}Check the messages above and your internet connection, then try again.${RESET}"
+        exit 1
     fi
     echo -e "${GREEN}✓${RESET} ComfyUI requirements installed"
     cd ..
@@ -721,25 +745,73 @@ EOL
     echo ""
 }
 
+# ComfyUI-Manager zip fallback (port of Windows v3.30.7 :manager_zip)
+manager_zip() {
+    echo -e "${YELLOW}Git download failed, trying the zip file...${RESET}"
+    rm -rf "ComfyUI/custom_nodes/comfyui-manager" "CM_tmp"
+    mkdir -p "CM_tmp"
+    if ! curl -fL $CURL_ARGS -o "CM_tmp/cm.zip" "https://github.com/Comfy-Org/ComfyUI-Manager/archive/refs/heads/main.zip"; then
+        manager_failed
+        return 0
+    fi
+    "$EMBEDDED_PYTHON" -m zipfile -e "CM_tmp/cm.zip" "CM_tmp" >/dev/null 2>&1 || unzip -q "CM_tmp/cm.zip" -d "CM_tmp"
+    if [ -d "CM_tmp/ComfyUI-Manager-main" ]; then
+        mv "CM_tmp/ComfyUI-Manager-main" "ComfyUI/custom_nodes/comfyui-manager"
+    fi
+    rm -rf "CM_tmp"
+    if [ ! -f "ComfyUI/custom_nodes/comfyui-manager/__init__.py" ]; then
+        manager_failed
+        return 0
+    fi
+    # Marker so update tooling can tell this install came from a zip
+    touch "ComfyUI/custom_nodes/comfyui-manager/.cei_zip"
+    if [ -f "ComfyUI/custom_nodes/comfyui-manager/requirements.txt" ]; then
+        (cd "ComfyUI/custom_nodes/comfyui-manager" && uv pip install -r requirements.txt $UV_ARGS) || echo -e "${YELLOW}ComfyUI-Manager requirements install failed${RESET}"
+    fi
+    echo ""
+}
+
+manager_failed() {
+    echo -e "${RED}ComfyUI-Manager could not be downloaded${RESET}"
+    echo -e "${YELLOW}Turn on the built-in one: EZi Desktop - Easy menu - Manager - Interface - Legacy UI${RESET}"
+    echo ""
+}
+
 # Get Node
 get_node() {
     GIT_URL=$1
     GIT_FOLDER=$2
-
-    if ! git -c credential.interactive=never ls-remote --exit-code "$GIT_URL" HEAD >/dev/null 2>&1; then
-        echo -e "${YELLOW}[SKIPPED]${RESET} ${GIT_FOLDER} - repository not reachable, skipping."
-        echo ""
-        return 0
-    fi
+    # NODE_TRIES mirrors Windows v3.30.7: 3 attempts (with a wait between)
+    # for ComfyUI-Manager, 1 for everything else.
+    local node_tries="${NODE_TRIES:-1}"
+    local node_try=0
+    local reachable=false
 
     echo -e "${GREEN}::::::::::::::: Installing${YELLOW} ${GIT_FOLDER} ${GREEN}:::::::::::::::${RESET}"
     echo ""
 
-    if ! git -c credential.interactive=never clone "$GIT_URL" "ComfyUI/custom_nodes/${GIT_FOLDER}"; then
-        echo -e "${YELLOW}[SKIPPED]${RESET} ${GIT_FOLDER} could not be downloaded, skipping."
+    while true; do
+        node_try=$((node_try + 1))
+        if git -c credential.interactive=never ls-remote --exit-code "$GIT_URL" HEAD >/dev/null 2>&1; then
+            reachable=true
+            if git -c credential.interactive=never clone "$GIT_URL" "ComfyUI/custom_nodes/${GIT_FOLDER}"; then
+                break
+            fi
+        fi
+        if [ "$node_try" -lt "$node_tries" ]; then
+            echo -e "${YELLOW}${GIT_FOLDER} could not be downloaded, trying again... (${node_try}/${node_tries})${RESET}"
+            rm -rf "ComfyUI/custom_nodes/${GIT_FOLDER}"
+            sleep 6
+            continue
+        fi
+        if [ "$reachable" = false ]; then
+            echo -e "${YELLOW}[SKIPPED]${RESET} ${GIT_FOLDER} - repository not reachable, skipping."
+        else
+            echo -e "${YELLOW}[SKIPPED]${RESET} ${GIT_FOLDER} could not be downloaded, skipping."
+        fi
         echo ""
         return 0
-    fi
+    done
 
     local RMBG_DECORD_BUILT=false
     if [ "$(uname -s)" = "Darwin" ] && [ "$GIT_FOLDER" = "comfyui-rmbg" ]; then
@@ -904,7 +976,12 @@ install_comfyui
 
 # Install Pixaroma's Related Nodes
 # Use the already set PYTHON_CMD
+NODE_TRIES=3
 get_node https://github.com/Comfy-Org/ComfyUI-Manager comfyui-manager
+NODE_TRIES=1
+if [ ! -f "ComfyUI/custom_nodes/comfyui-manager/__init__.py" ]; then
+    manager_zip
+fi
 get_node https://github.com/yolain/ComfyUI-Easy-Use ComfyUI-Easy-Use
 get_node https://github.com/Fannovel16/comfyui_controlnet_aux comfyui_controlnet_aux
 get_node https://github.com/rgthree/rgthree-comfy rgthree-comfy
