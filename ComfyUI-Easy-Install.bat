@@ -1,5 +1,5 @@
 @echo off&&cd /D "%~dp0"
-set "CEI_Title=ComfyUI-Easy-Install by ivo v3.30.7"
+set "CEI_Title=ComfyUI-Easy-Install by ivo v3.30.8"
 Title %CEI_Title%
 :: Pixaroma Community Edition ::
 
