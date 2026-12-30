@@ -23,8 +23,34 @@ BOLD='\033[1m'
 RESET='\033[0m'
 
 UV_NC="--no-config"
-UV_ARGS="$UV_NC --link-mode=copy"
-if [ ! -x "python_embeded/python" ]; then
+
+# Detect the embedded Python the same way the installer does, and point uv at
+# it via UV_PYTHON + PATH so installs target the embedded environment (not the
+# system python). Mirrors ComfyUI-Easy-Install.sh's python setup block.
+EMBEDDED_PYTHON=""
+for cand in "python_embeded/python" "python_embeded/bin/python3" "python_embeded/bin/python"; do
+    if [ -x "$SCRIPT_DIR/$cand" ]; then
+        EMBEDDED_PYTHON="$SCRIPT_DIR/$cand"
+        break
+    fi
+done
+
+if [ -n "$EMBEDDED_PYTHON" ]; then
+    export UV_PYTHON="$EMBEDDED_PYTHON"
+    PYTHON_BIN_DIR="$(dirname "$EMBEDDED_PYTHON")"
+    if [ -d "$PYTHON_BIN_DIR/bin" ]; then
+        export PATH="$PYTHON_BIN_DIR/bin:$PATH"
+    else
+        export PATH="$PYTHON_BIN_DIR:$PATH"
+    fi
+    # venv installs should target the venv (no --system); source-built embeds use --system
+    if [ -f "$PYTHON_BIN_DIR/pyvenv.cfg" ] || [ -f "$PYTHON_BIN_DIR/../pyvenv.cfg" ]; then
+        UV_ARGS="$UV_NC --link-mode=copy"
+    else
+        UV_ARGS="--system $UV_NC --link-mode=copy"
+    fi
+else
+    echo -e "${YELLOW}No embedded Python found — using system uv/python.${RESET}"
     UV_ARGS="--system $UV_NC --link-mode=copy"
 fi
 
@@ -177,8 +203,23 @@ if [ "$DO_NODES" = "1" ]; then
             # Detached (e.g. tag checkout) — nothing sensible to pull
             continue
         fi
-        if ! git -c credential.interactive=never -C "$dir" pull --ff-only -q; then
+        # Nodes with local changes (e.g. the installer's macOS SAM3 patch on
+        # comfyui-rmbg) block a plain pull. Stash, update, then reapply.
+        local_stashed=0
+        if ! git -C "$dir" diff --quiet || ! git -C "$dir" diff --cached --quiet; then
+            if git -C "$dir" stash push -q -m "CEI auto-update"; then
+                local_stashed=1
+            fi
+        fi
+        if git -c credential.interactive=never -C "$dir" pull --ff-only -q; then
+            if [ "$local_stashed" = "1" ] && ! git -C "$dir" stash pop -q; then
+                echo -e "${YELLOW}[PATCH CONFLICT]${RESET} ${name} — updated, but local changes could not be reapplied."
+                echo -e "${YELLOW}  Fix manually: cd ${dir} && git stash pop (or git checkout -- . to drop them)${RESET}"
+                NODES_ERR=1
+            fi
+        else
             echo -e "${YELLOW}[FAILED]${RESET} ${name} — check the messages above."
+            [ "$local_stashed" = "1" ] && git -C "$dir" stash pop -q 2>/dev/null
             NODES_ERR=1
         fi
     done
